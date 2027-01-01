@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadRun, worksIn } from "@/lib/data";
 import { FormError, date, hours, money, month, required, text } from "@/lib/format";
-import type { PayInput } from "@/lib/payroll/engine";
+import { OT_DIVISOR_DAYS, type PayInput } from "@/lib/payroll/engine";
 import { PCB_YEARS } from "@/lib/payroll/tables";
 import { db } from "@/lib/supabase";
 
@@ -169,7 +169,14 @@ export async function saveOvertime(runId: string, _: State, f: FormData) {
       .map(({ employees: { full_name }, input, ...p }) => {
         const minutes = text(f, `minutes-${p.id}`) || "0";
         if (!/^\d{1,4}$/.test(minutes)) throw new FormError(`${full_name}: Extra OT must be a whole number of minutes.`);
-        return { ...p, input: { ...input, otDays: days(f, `days-${p.id}`, `${full_name}: `), otMinutes: Number(minutes) } };
+        const ticked = f.has(`advance-${p.id}`);
+        const advance = ticked ? money(f, `advanceAmount-${p.id}`, `${full_name}: Advance amount`) : 0;
+        if (ticked && !advance) throw new FormError(`${full_name}: Key in the advance amount, or untick Advance.`);
+        const advanceDate = ticked ? date(f, `advanceDate-${p.id}`, `${full_name}: Advance date`) : "";
+        const key = `basicDays-${p.id}`; // on the form only when the employee resigns this month
+        const basicDays = f.has(key) ? days(f, key, `${full_name}: Basic salary days. `) : input.basicDays ?? null;
+        if (basicDays !== null && basicDays > OT_DIVISOR_DAYS) throw new FormError(`${full_name}: Basic salary days cannot be more than ${OT_DIVISOR_DAYS}.`);
+        return { ...p, input: { ...input, advance, advanceDate, basicDays, otDays: days(f, `days-${p.id}`, `${full_name}: `), otMinutes: Number(minutes) } };
       });
     if (rows.length) check((await s.from("payslips").upsert(rows)).error);
     return { ok: "Saved. The pay below is updated." };

@@ -171,6 +171,16 @@ describe("workings shown to the boss", () => {
     const r = run({ employee: ot, input: { ...EMPTY_INPUT, otMinutes: 45 } });
     expect(r.earnings.map((l) => l.amount)).toEqual([200000, 60000, 1154]);
   });
+  test("an advance only lowers the net pay", () => {
+    const before = run();
+    const r = run({ input: { ...EMPTY_INPUT, advance: 50000, advanceDate: "2027-01-15" } });
+    expect(r.net).toBe(before.net - 50000);
+    for (const k of ["gross", "epfWages", "socsoWages", "taxable", "pcb", "employerCost"] as const) expect(r[k]).toBe(before[k]);
+    expect(r.deductions.at(-1)).toMatchObject({ label: "Advance", amount: 50000, note: "Paid on 15 Jan 2027" });
+    expect(r.warnings).toEqual(before.warnings);
+    expect(run({ input: { ...EMPTY_INPUT, advance: 50000, advanceDate: "2026-01-15" } }).warnings.join()).toContain("not in this month");
+    expect(run({ input: { ...EMPTY_INPUT, advance: 500000, advanceDate: "2027-01-15" } }).errors).toContain("Net pay is negative.");
+  });
   test("PCB working adds up", () => {
     const t = pcbWork({ year: 2027, month: 1, category: 1, children: 0, ytd: { gross: 0, epf: 0, pcb: 0 }, normal: 600000, normalEpf: 66000 });
     expect(t.income - t.epf - t.reliefs).toBe(t.chargeable);
@@ -195,6 +205,23 @@ describe("payslip", () => {
     expect(daysEmployed("2027-01-01", "2027-01-16", null)).toBe(16);
     expect(daysEmployed("2027-01-01", "2020-01-01", "2027-01-10")).toBe(10);
     expect(run({ employee: { ...emp, joinDate: "2027-01-16" } }).gross).toBe(103226);
+  });
+  test("the month of resigning is paid by days worked out of 26", () => {
+    const leaver = { ...emp, resignDate: "2027-01-17" };
+    const r = (basicDays: number | null, employee = leaver) => run({ employee, input: { ...EMPTY_INPUT, basicDays } });
+    expect([r(15).gross, r(15).epfWages, r(15).earnings[0].note]).toEqual([115385, 115385, "15 / 26 days"]);
+    expect(r(26).gross).toBe(200000);
+    expect(r(0).gross).toBe(0);
+    // Not keyed in: Mondays to Saturdays, 1 to 17 January, and a reminder to check
+    expect([r(null).resigned?.basicDays, r(null).warnings.length]).toEqual([14, 1]);
+    expect([r(14).warnings.length, r(15).warnings.length]).toEqual([0, 1]);
+    // Leaving on the last day, in a later month or with no resign date is a full month
+    for (const resignDate of ["2027-01-31", "2027-02-10", null]) {
+      const full = r(15, { ...emp, resignDate } as typeof leaver);
+      expect([full.gross, full.resigned]).toEqual([200000, undefined]);
+    }
+    const late = run({ employee: { ...leaver, otHoursPerDay: 1.5 }, input: { ...EMPTY_INPUT, basicDays: 14, otDays: 26 } });
+    expect(late.warnings.join()).toContain("only 14 days");
   });
   test("reimbursement is paid without contributions or tax", () => {
     const r = run({ input: { ...EMPTY_INPUT, reimbursement: 5000 } });

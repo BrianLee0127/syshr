@@ -1,3 +1,4 @@
+import { dayName } from "../format";
 import { explain, type Steps } from "./explain";
 import { NO_YTD, pcbWork, type PcbWork, type Ytd } from "./pcb";
 import { PCB_YEARS, eis, epf, minimumWage, skbbk, socso } from "./tables";
@@ -18,14 +19,19 @@ export type Employee = {
 export type PayInput = {
   /** null: same days as everyone else this month */
   otDays: number | null;
+  /** Days of basic pay, out of 26, in the month an employee resigns. null: not keyed in yet */
+  basicDays: number | null;
   /** overtime beyond the usual daily hours, in minutes for the whole month */
   otMinutes: number;
   reimbursement: number;
   deductionLabel: string;
   deduction: number;
+  /** Pay already given to the employee, taken off this month's net pay. */
+  advance: number;
+  advanceDate: string; // YYYY-MM-DD, empty when there is no advance
 };
 export const EMPTY_INPUT: PayInput = {
-  otDays: null, otMinutes: 0, reimbursement: 0, deductionLabel: "", deduction: 0,
+  otDays: null, basicDays: null, otMinutes: 0, reimbursement: 0, deductionLabel: "", deduction: 0, advance: 0, advanceDate: "",
 };
 
 // How each kind of pay is treated.
@@ -36,7 +42,7 @@ const KINDS = {
   reimbursement: { epf: false, socso: false, pcb: false },
 } as const;
 
-export type Line = { label: string; note?: string; amount: number; kind?: "basic" | "usualOt" | "extraOt" | "reimbursement" };
+export type Line = { label: string; note?: string; amount: number; kind?: "basic" | "usualOt" | "extraOt" | "reimbursement" | "advance" };
 export type PayResult = {
   earnings: Line[];
   deductions: Line[];
@@ -46,6 +52,8 @@ export type PayResult = {
   net: number;
   employerCost: number;
   otDays: number;
+  /** Set only in the month an employee resigns, when basic is paid by days out of 26. */
+  resigned?: { date: string; basicDays: number };
   epfWages: number;
   socsoWages: number;
   /** Taxable pay and EPF for next month's year-to-date. */
@@ -82,11 +90,11 @@ const overtimeRate = (basic: number) => (basic * OT_RATE) / (OT_DIVISOR_DAYS * H
 /** A rate in RM for showing only. Pay is worked out from the rate before rounding. */
 const rate = (sen: number) => (sen / 100).toFixed(2);
 
-/** Mondays to Saturdays in the month. */
-export function workingDays(monthStart: string) {
+/** Mondays to Saturdays in the month, or from one date in it to another. */
+export function workingDays(monthStart: string, from = monthStart, to = monthEnd(monthStart)) {
   const [y, m] = monthStart.split("-").map(Number);
   let n = 0;
-  for (let d = 1; d <= daysInMonth(monthStart); d++) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() !== 0) n++;
+  for (let d = Number(from.slice(8)); d <= Number(to.slice(8)); d++) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() !== 0) n++;
   return n;
 }
 
@@ -130,7 +138,18 @@ export function calculate(args: {
   const add = (kind: keyof typeof KINDS, label: string, amount: number, note?: string) =>
     amount !== 0 && pay.push({ kind, line: { kind, label, amount, note } });
 
-  add("basic", "Basic salary", Math.round((basic * employed) / total), employed < total ? `${employed} of ${total} days` : undefined);
+  const last = monthEnd(month);
+  const leaves = e.resignDate && e.resignDate >= month && e.resignDate < last ? e.resignDate : null;
+  const possible = employed ? workingDays(month, e.joinDate > month ? e.joinDate : month, leaves ?? last) : 0;
+  let basicDays: number | undefined;
+  if (leaves && employed) {
+    // The month of resigning is paid by days worked out of 26. Someone joining part way is paid by calendar days.
+    const count = Math.min(possible, OT_DIVISOR_DAYS);
+    basicDays = input.basicDays ?? count;
+    add("basic", "Basic salary", Math.round((basic * basicDays) / OT_DIVISOR_DAYS), `${basicDays} / ${OT_DIVISOR_DAYS} days`);
+    if (input.basicDays === null) warnings.push(`Resigns on ${dayName(leaves)}: basic is for ${count} days, Monday to Saturday up to that date. Check the days and save.`);
+    else if (basicDays !== count) warnings.push(`Resigns on ${dayName(leaves)}: basic is for ${basicDays} days, but there are ${count} days from Monday to Saturday up to that date.`);
+  } else add("basic", "Basic salary", Math.round((basic * employed) / total), employed < total ? `${employed} of ${total} days` : undefined);
 
   // In a part month everyone else's days would be too many, so they must be keyed in.
   const fullMonth = employed === total;
@@ -145,7 +164,7 @@ export function calculate(args: {
   add("extraOt", `Overtime: after ${end}`, extraPay, `${input.otMinutes} min x RM${rate(overtimeRate(basic) / 60)} per min`);
   if (e.otHoursPerDay > 0) {
     if (!fullMonth && input.otDays === null) warnings.push("Part month: key in the overtime days. None are included yet.");
-    if (otDays > workingDays(month)) warnings.push(`Overtime is for ${otDays} days, but this month has only ${workingDays(month)} days from Monday to Saturday.`);
+    if (otDays > possible) warnings.push(`Overtime is for ${otDays} days, but ${fullMonth ? "this month has" : "the employee has"} only ${possible} days from Monday to Saturday.`);
   }
   if (otHours > MAX_OT_HOURS) warnings.push(`Overtime is above the legal limit of ${MAX_OT_HOURS} hours a month.`);
   add("reimbursement", "Reimbursement", input.reimbursement);
@@ -192,12 +211,15 @@ export function calculate(args: {
     { label: "EIS (SIP)", amount: ei.employee },
     { label: "PCB", amount: pcb },
     { label: input.deductionLabel || "Other deduction", amount: input.deduction },
+    { kind: "advance" as const, label: "Advance", amount: input.advance, note: input.advanceDate && `Paid on ${dayName(input.advanceDate)}` },
   ].filter((l, i) => i < (e.skbbk ? 5 : 4) || l.amount !== 0);
   const employer: Line[] = [
     { label: "EPF (KWSP)", amount: epfAll.employer },
     { label: "SOCSO (PERKESO)", amount: s.employer },
     { label: "EIS (SIP)", amount: ei.employer },
   ];
+
+  if (input.advance && input.advanceDate.slice(0, 7) !== month.slice(0, 7)) warnings.push(`The advance date, ${dayName(input.advanceDate)}, is not in this month.`);
 
   const totalDeductions = deductions.reduce((t, l) => t + l.amount, 0);
   const net = gross - totalDeductions;
@@ -212,6 +234,7 @@ export function calculate(args: {
     net,
     employerCost: gross + employer.reduce((t, l) => t + l.amount, 0),
     otDays,
+    ...(leaves && basicDays !== undefined && { resigned: { date: leaves, basicDays } }),
     epfWages,
     socsoWages,
     taxable,
