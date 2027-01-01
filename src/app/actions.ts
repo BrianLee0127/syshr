@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadRun, worksIn } from "@/lib/data";
 import { FormError, date, hours, money, month, required, text } from "@/lib/format";
-import { OT_DIVISOR_DAYS, type PayInput } from "@/lib/payroll/engine";
+import type { PayInput } from "@/lib/payroll/engine";
 import { PCB_YEARS } from "@/lib/payroll/tables";
 import { db } from "@/lib/supabase";
 
@@ -173,10 +173,13 @@ export async function saveOvertime(runId: string, _: State, f: FormData) {
         const advance = ticked ? money(f, `advanceAmount-${p.id}`, `${full_name}: Advance amount`) : 0;
         if (ticked && !advance) throw new FormError(`${full_name}: Key in the advance amount, or untick Advance.`);
         const advanceDate = ticked ? date(f, `advanceDate-${p.id}`, `${full_name}: Advance date`) : "";
-        const key = `basicDays-${p.id}`; // on the form only when the employee resigns this month
-        const basicDays = f.has(key) ? days(f, key, `${full_name}: Basic salary days. `) : input.basicDays ?? null;
-        if (basicDays !== null && basicDays > OT_DIVISOR_DAYS) throw new FormError(`${full_name}: Basic salary days cannot be more than ${OT_DIVISOR_DAYS}.`);
-        return { ...p, input: { ...input, advance, advanceDate, basicDays, otDays: days(f, `days-${p.id}`, `${full_name}: `), otMinutes: Number(minutes) } };
+        const otDays = days(f, `days-${p.id}`, `${full_name}: `);
+        const resigned = f.has(`basicOutOf-${p.id}`); // on the form only when the employee resigns this month
+        const basicDays = resigned ? otDays : input.basicDays ?? null;
+        const basicOutOf = resigned ? days(f, `basicOutOf-${p.id}`, `${full_name}: Working days in the month. `) : input.basicOutOf ?? null;
+        if (basicOutOf === 0) throw new FormError(`${full_name}: Working days in the month cannot be 0.`);
+        if (resigned && otDays > basicOutOf!) throw new FormError(`${full_name}: Days worked cannot be more than the ${basicOutOf} working days in the month.`);
+        return { ...p, input: { ...input, advance, advanceDate, basicDays, basicOutOf, otDays, otMinutes: Number(minutes) } };
       });
     if (rows.length) check((await s.from("payslips").upsert(rows)).error);
     return { ok: "Saved. The pay below is updated." };
