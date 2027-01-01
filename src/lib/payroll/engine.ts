@@ -1,4 +1,4 @@
-import { explain, type Workings } from "./explain";
+import { explain, type Steps } from "./explain";
 import { NO_YTD, pcbWork, type PcbWork, type Ytd } from "./pcb";
 import { PCB_YEARS, eis, epf, minimumWage, skbbk, socso } from "./tables";
 
@@ -61,8 +61,8 @@ export type PayResult = {
   warnings: string[];
   /** Problems that stop the payroll from being finalised. */
   errors: string[];
-  /** How each figure was worked out. Missing on months finalised before this was added. */
-  work?: Workings;
+  /** Missing on months finalised before this was added. */
+  steps?: Steps;
 };
 
 // Overtime: basic / 26 days / 7.5 hours x 1.5. The 26 is fixed, whatever the month.
@@ -134,9 +134,9 @@ export function calculate(args: {
   const otHours = usualHours + input.otMinutes / 60;
   const usualPay = overtimePay(basic, usualHours);
   const end = clock(WORK_ENDS + e.otHoursPerDay * 60);
-  add("usualOt", `Being Overtime: (${clock(WORK_ENDS)}-${end})`, usualPay);
+  add("usualOt", `Being Overtime: (${clock(WORK_ENDS)}-${end})`, usualPay, `${otDays} days x ${e.otHoursPerDay} hours`);
   // The month's overtime is rounded once, so the extra line is the total less the usual line.
-  add("extraOt", `Overtime: after ${end}`, overtimePay(basic, otHours) - usualPay);
+  add("extraOt", `Overtime: after ${end}`, overtimePay(basic, otHours) - usualPay, `${input.otMinutes} minutes`);
   if (e.otHoursPerDay > 0) {
     if (!fullMonth && input.otDays === null) warnings.push("Part month: key in the overtime days. None are included yet.");
     if (otDays > workingDays(month)) warnings.push(`Overtime is for ${otDays} days, but this month has only ${workingDays(month)} days from Monday to Saturday.`);
@@ -220,5 +220,5 @@ export function calculate(args: {
     warnings,
     errors,
   };
-  return { ...result, work: explain({ result, basic, employed, days: total, employee: e, input, month, tax }) };
+  return { ...result, steps: explain({ result, basic, employed, days: total, employee: e, input, month, tax }) };
 }
