@@ -7,6 +7,7 @@ import { Icon } from "../../../icons";
 import { loadRun, type Slip } from "@/lib/data";
 import { monthName, rm } from "@/lib/format";
 import type { PayResult } from "@/lib/payroll/engine";
+import type { Work } from "@/lib/payroll/explain";
 
 type Cols = [string, (r: PayResult) => number][];
 const other = (r: PayResult) => r.totalDeductions - r.epfEmployee - r.socsoEmployee - r.skbbk - r.eisEmployee - r.pcb;
@@ -19,6 +20,13 @@ const COMPANY: Cols = [
   ["On top", (r) => r.employerCost - r.gross], ["Total cost", (r) => r.employerCost],
 ];
 
+const WorkList = ({ title, rows, company }: { title: string; rows: Work[]; company?: boolean }) => (
+  <section>
+    <h3 className={`side${company ? " company" : ""}`}>{title}</h3>
+    <dl>{rows.map((w) => <div key={w.label} className={w.total ? "total" : undefined}><dt>{w.label}<small>{w.how}</small></dt><dd>{rm(w.amount)}</dd></div>)}</dl>
+  </section>
+);
+
 /** One row per employee, with a total. */
 function PayTable({ cols, slips, href }: { cols: Cols; slips: Slip[]; href: string }) {
   return (
@@ -26,7 +34,7 @@ function PayTable({ cols, slips, href }: { cols: Cols; slips: Slip[]; href: stri
       <thead><tr><th>Employee</th>{cols.map(([l]) => <th key={l} className="num">{l}</th>)}</tr></thead>
       <tbody>{slips.map((s) => (
         <tr key={s.id}>
-          <td><Person name={s.who.full_name} no={s.who.employee_no}><Link href={`${href}/${s.id}`}>{s.who.full_name}</Link></Person></td>
+          <td><Person name={s.who.full_name}><Link href={`${href}/${s.id}`}>{s.who.full_name}</Link></Person></td>
           {cols.map(([l, f]) => <td key={l} data-label={l} className="num">{rm(f(s.result))}</td>)}
         </tr>
       ))}</tbody>
@@ -68,7 +76,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 <div className="entry">
                   {slips.map(({ id: slip, who, input, result }) => (
                     <div key={slip}>
-                      <Person name={who.full_name} no={who.employee_no}><b>{who.full_name}</b></Person>
+                      <Person name={who.full_name}><b>{who.full_name}</b></Person>
                       <label>Days worked<input name={`days-${slip}`} inputMode="decimal" defaultValue={input.otDays ?? (result.otDays || "")} required /></label>
                       <label>Extra OT (minutes)<input name={`minutes-${slip}`} inputMode="numeric" defaultValue={input.otMinutes || ""} placeholder="0" /></label>
                     </div>
@@ -101,6 +109,22 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         <p className="soft">Gross pay, plus what the company adds on top, gives the total cost. The extra is not taken from the employee.</p>
         <PayTable cols={COMPANY} slips={slips} href={`/payroll/${id}`} />
       </div>
+      {slips.some((s) => s.result.work) && (
+        <div className="card">
+          <h2>All calculations</h2>
+          <p className="soft">How each figure was worked out. Tap a name to close or open it.</p>
+          {slips.map(({ id: slip, who, result: { work } }) => work && (
+            <details key={slip} className="work" open>
+              <summary>{who.full_name}</summary>
+              <div>
+                <WorkList title="Gross pay" rows={work.pay} />
+                <WorkList title="Employee&apos;s side" rows={work.employee} />
+                <WorkList title="Company&apos;s side" rows={work.company} company />
+              </div>
+            </details>
+          ))}
+        </div>
+      )}
       <div className="card">
         <h2>To pay by the 15th of next month</h2>
         <table className="due">

@@ -33,7 +33,6 @@ export function EmployeeFields({ e }: { e?: EmployeeRow }) {
     <>
       <h2>Details</h2>
       <div className="grid">
-        <label>Employee no.<input name="employee_no" defaultValue={e?.employee_no} required /></label>
         <label>Full name (as in IC)<input name="full_name" defaultValue={e?.full_name} required /></label>
         <label>IC no.<input name="ic_no" inputMode="numeric" value={ic} required onChange={(x) => typeIc(x.target.value)} /></label>
         <label>Date of birth<input type="date" name="date_of_birth" value={dob} onChange={(x) => setDob(x.target.value)} required /></label>

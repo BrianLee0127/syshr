@@ -27,7 +27,7 @@ Where the build differs from the sections below:
 
 | Field | Required | Why it is needed |
 |---|---|---|
-| Employee no., full name | Yes | Payslip |
+| Full name | Yes | Payslip |
 | IC no. (or passport no.) | Yes | Unique; date of birth is derived from the IC and can be corrected |
 | Date of birth | Yes | EPF, SOCSO and EIS rules change with age |
 | Nationality status: citizen / PR | Yes | Foreign workers are not supported in version 1 |

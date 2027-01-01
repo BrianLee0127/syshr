@@ -3,7 +3,7 @@ import type { Ytd } from "./payroll/pcb";
 import { db, must } from "./supabase";
 
 export type EmployeeRow = {
-  id: string; employee_no: string; full_name: string; ic_no: string; date_of_birth: string;
+  id: string; full_name: string; ic_no: string; date_of_birth: string;
   nationality: "citizen" | "pr"; join_date: string; resign_date: string | null;
   epf_no: string; socso_no: string; tax_no: string; socso_category: 1 | 2; skbbk: boolean;
   marital_status: "single" | "married" | "divorced_widowed"; spouse_working: boolean; children: number; ot_hours_per_day: number;
@@ -15,8 +15,8 @@ export type Run = {
   id: string; month: string; ot_days: number; status: "draft" | "finalised"; finalised_at: string | null;
   reopen_log: { at: string; reason: string }[];
 };
-export type Company = { name: string; registration_no: string; address: string };
-export type Snapshot = Pick<EmployeeRow, "employee_no" | "full_name" | "ic_no" | "epf_no" | "socso_no" | "tax_no" | "bank_name" | "bank_account"> & { company: Company };
+export type Company = { name: string; registration_no: string; old_registration_no?: string; address: string };
+export type Snapshot = Pick<EmployeeRow, "full_name" | "ic_no" | "epf_no" | "socso_no" | "tax_no" | "bank_name" | "bank_account"> & { company: Company };
 export type Slip = { id: string; employeeId: string; input: PayInput; result: PayResult; who: Snapshot };
 
 export const EMPLOYEE_COLUMNS = "*, salary_history(id, effective_from, amount)";
@@ -32,7 +32,7 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
   const rows = must(
     await s.from("payslips").select("id, employee_id, input, result, employee_snapshot").eq("run_id", id),
   ) as { id: string; employee_id: string; input: Partial<PayInput>; result: PayResult | null; employee_snapshot: Snapshot | null }[];
-  const sort = (a: Slip, b: Slip) => a.who.employee_no.localeCompare(b.who.employee_no, "en", { numeric: true });
+  const sort = (a: Slip, b: Slip) => a.who.full_name.localeCompare(b.who.full_name, "en");
 
   if (run.status === "finalised") {
     const slips = rows.map((r) => ({
@@ -44,7 +44,7 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
   const year = Number(run.month.slice(0, 4));
   const [emps, company, earlier] = await Promise.all([
     s.from("employees").select(EMPLOYEE_COLUMNS).then((r) => must(r) as EmployeeRow[]),
-    s.from("company").select("name, registration_no, address").single().then((r) => must(r) as Company),
+    s.from("company").select("name, registration_no, old_registration_no, address").single().then((r) => must(r) as Company),
     s.from("payroll_runs").select("month, status, payslips(employee_id, result)")
       .gte("month", `${year}-01-01`).lt("month", run.month)
       .then((r) => must(r) as { month: string; status: string; payslips: { employee_id: string; result: PayResult | null }[] }[]),
@@ -87,11 +87,11 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
     const blank = [!e.epf_no && "EPF", !e.tax_no && "tax"].filter(Boolean);
     if (blank.length) result.warnings.push(`Missing ${blank.join(", ")} number.`);
     if (!worksIn(run.month, e)) result.errors.push("Not employed in this month. Use \"Update employee list\" to remove.");
-    const { employee_no, full_name, ic_no, epf_no, tax_no, bank_name, bank_account } = e;
+    const { full_name, ic_no, epf_no, tax_no, bank_name, bank_account } = e;
     return {
       id: r.id, employeeId: e.id, input, result,
       // PERKESO uses the IC number as the SOCSO number
-      who: { employee_no, full_name, ic_no, epf_no, socso_no: e.socso_no || ic_no, tax_no, bank_name, bank_account, company },
+      who: { full_name, ic_no, epf_no, socso_no: e.socso_no || ic_no, tax_no, bank_name, bank_account, company },
     };
   });
   return { run, slips: slips.sort(sort), notes };

@@ -10,7 +10,7 @@ const ceilRinggit = (sen: number, pct: number) => Math.ceil((sen * pct) / (100 *
 // ---------- EPF: Third Schedule, October 2025, citizens and PRs under 60 ----------
 
 /** Top of the wage band. RM20 bands to RM5,000, then RM100 bands to RM20,000, then actual wages. */
-function epfBandTop(wages: number) {
+export function epfBandTop(wages: number) {
   if (wages <= 5000 * RM) return Math.ceil(wages / (20 * RM)) * 20 * RM;
   if (wages <= 20000 * RM) return Math.ceil(wages / (100 * RM)) * 100 * RM;
   return wages;
@@ -56,6 +56,9 @@ function bandMid(wages: number) {
   return Math.ceil(w / (100 * RM)) * 100 * RM - 50 * RM;
 }
 
+/** Middle of the wage band the rates apply to, or null where PERKESO's table follows no rate. */
+export const perkesoMid = (wages: number) => (wages <= 200 * RM ? null : bandMid(wages));
+
 export function socso(wages: number, category: 1 | 2) {
   if (wages <= 0) return { employer: 0, employee: 0 };
   const low = LOW_BANDS.find(([top]) => wages <= top);
@@ -77,6 +80,8 @@ const SKBBK_PHASES = [
   { from: "2028-06-01", bp: 100 },
   { from: "2031-06-01", bp: 125 },
 ];
+
+export const skbbkPct = (monthStart: string) => (SKBBK_PHASES.findLast((p) => p.from <= monthStart)?.bp ?? 0) / 100;
 
 export function skbbk(wages: number, monthStart: string) {
   const phase = SKBBK_PHASES.findLast((p) => p.from <= monthStart);

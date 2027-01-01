@@ -1,4 +1,5 @@
-import { NO_YTD, pcb, type Ytd } from "./pcb";
+import { explain, type Workings } from "./explain";
+import { NO_YTD, pcbWork, type PcbWork, type Ytd } from "./pcb";
 import { PCB_YEARS, eis, epf, minimumWage, skbbk, socso } from "./tables";
 
 export type Employee = {
@@ -30,11 +31,12 @@ export const EMPTY_INPUT: PayInput = {
 // How each kind of pay is treated.
 const KINDS = {
   basic: { epf: true, socso: true, pcb: true },
-  overtime: { epf: false, socso: true, pcb: true },
+  usualOt: { epf: false, socso: true, pcb: true },
+  extraOt: { epf: false, socso: true, pcb: true },
   reimbursement: { epf: false, socso: false, pcb: false },
 } as const;
 
-export type Line = { label: string; note?: string; amount: number };
+export type Line = { label: string; note?: string; amount: number; kind?: "basic" | "usualOt" | "extraOt" | "reimbursement" };
 export type PayResult = {
   earnings: Line[];
   deductions: Line[];
@@ -59,6 +61,8 @@ export type PayResult = {
   warnings: string[];
   /** Problems that stop the payroll from being finalised. */
   errors: string[];
+  /** How each figure was worked out. Missing on months finalised before this was added. */
+  work?: Workings;
 };
 
 // Overtime: basic / 26 days / 7.5 hours x 1.5. The 26 is fixed, whatever the month.
@@ -66,6 +70,8 @@ export const OT_DIVISOR_DAYS = 26;
 export const HOURS_PER_DAY = 7.5;
 export const OT_RATE = 1.5;
 export const USUAL_OT_HOURS_PER_DAY = 1.5;
+const WORK_ENDS = 17 * 60; // 5.00pm, in minutes
+const clock = (min: number) => `${Math.floor(min / 60) % 12 || 12}.${String(Math.round(min % 60)).padStart(2, "0")}pm`;
 const MAX_OT_HOURS = 104; // legal monthly limit
 
 export const overtimePay = (basic: number, hours: number) =>
@@ -117,7 +123,7 @@ export function calculate(args: {
   const employed = daysEmployed(month, e.joinDate, e.resignDate);
   const pay: { kind: keyof typeof KINDS; line: Line }[] = [];
   const add = (kind: keyof typeof KINDS, label: string, amount: number, note?: string) =>
-    amount !== 0 && pay.push({ kind, line: { label, amount, note } });
+    amount !== 0 && pay.push({ kind, line: { kind, label, amount, note } });
 
   add("basic", "Basic salary", Math.round((basic * employed) / total), employed < total ? `${employed} of ${total} days` : undefined);
 
@@ -127,9 +133,10 @@ export function calculate(args: {
   const usualHours = otDays * e.otHoursPerDay;
   const otHours = usualHours + input.otMinutes / 60;
   const usualPay = overtimePay(basic, usualHours);
-  add("overtime", "Overtime", usualPay, `${otDays} days x ${e.otHoursPerDay} hours`);
+  const end = clock(WORK_ENDS + e.otHoursPerDay * 60);
+  add("usualOt", `Being Overtime: (${clock(WORK_ENDS)}-${end})`, usualPay);
   // The month's overtime is rounded once, so the extra line is the total less the usual line.
-  add("overtime", "Extra overtime", overtimePay(basic, otHours) - usualPay, `${input.otMinutes} minutes`);
+  add("extraOt", `Overtime: after ${end}`, overtimePay(basic, otHours) - usualPay);
   if (e.otHoursPerDay > 0) {
     if (!fullMonth && input.otDays === null) warnings.push("Part month: key in the overtime days. None are included yet.");
     if (otDays > workingDays(month)) warnings.push(`Overtime is for ${otDays} days, but this month has only ${workingDays(month)} days from Monday to Saturday.`);
@@ -156,10 +163,10 @@ export function calculate(args: {
   const ei = eis(socsoWages);
   const sk = e.skbbk ? skbbk(socsoWages, month) : 0;
 
-  let tax = 0;
+  let tax: PcbWork | null = null;
   if (!PCB_YEARS[year]) errors.push(`No PCB table is loaded for ${year}.`);
   else
-    tax = pcb({
+    tax = pcbWork({
       year,
       month: Number(month.slice(5, 7)),
       category: e.maritalStatus === "single" ? 1 : e.maritalStatus === "married" && !e.spouseWorking ? 2 : 3,
@@ -169,14 +176,15 @@ export function calculate(args: {
       normalEpf: epfAll.employee,
     });
 
-  if (tax > 0) warnings.push("PCB is due. Confirm the amount with LHDN's PCB calculator before paying.");
+  const pcb = tax?.amount ?? 0;
+  if (pcb > 0) warnings.push("PCB is due. Confirm the amount with LHDN's PCB calculator before paying.");
 
   const deductions: Line[] = [
     { label: "EPF (KWSP)", amount: epfAll.employee },
     { label: "SOCSO (PERKESO)", amount: s.employee },
     ...(e.skbbk ? [{ label: "SKBBK (LINDUNG 24 Jam)", amount: sk }] : []),
     { label: "EIS (SIP)", amount: ei.employee },
-    { label: "PCB", amount: tax },
+    { label: "PCB", amount: pcb },
     { label: input.deductionLabel || "Other deduction", amount: input.deduction },
   ].filter((l, i) => i < (e.skbbk ? 5 : 4) || l.amount !== 0);
   const employer: Line[] = [
@@ -189,7 +197,7 @@ export function calculate(args: {
   const net = gross - totalDeductions;
   if (net < 0) errors.push("Net pay is negative.");
 
-  return {
+  const result = {
     earnings: pay.map((p) => p.line),
     deductions,
     employer,
@@ -208,8 +216,9 @@ export function calculate(args: {
     eisEmployee: ei.employee,
     eisEmployer: ei.employer,
     skbbk: sk,
-    pcb: tax,
+    pcb,
     warnings,
     errors,
   };
+  return { ...result, work: explain({ result, basic, employed, days: total, employee: e, input, month, tax }) };
 }
