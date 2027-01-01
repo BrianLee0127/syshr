@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { EMPTY_INPUT, calculate, daysEmployed, overtimePay, workingDays, type Employee } from "@/lib/payroll/engine";
 import { NO_YTD, pcb } from "@/lib/payroll/pcb";
@@ -33,6 +34,30 @@ describe("contribution tables match published amounts", () => {
     expect(epf(200001)).toEqual({ employer: 26300, employee: 22300 }); // RM2,020 band, rounded up
     expect(epf(500000).employer).toBe(65000);
     expect(epf(500001)).toEqual({ employer: 61200, employee: 56100 });
+  });
+});
+
+describe("official tables, every band", () => {
+  const rows = (f: string) =>
+    readFileSync(new URL(`./official/${f}`, import.meta.url), "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+  const sen = (v: string) => Math.round(Number(v) * 100);
+  test("EPF Third Schedule Part A, October 2025", () => {
+    const all = rows("epf-part-a-2025-10.csv");
+    expect(all).toHaveLength(401);
+    for (const [from, to, employer, employee] of all)
+      for (const w of [from, to]) expect([w, epf(sen(w))]).toEqual([w, { employer: sen(employer), employee: sen(employee) }]);
+  });
+  test("PERKESO Act 4 with SKBBK, 2026", () => {
+    const all = rows("perkeso-act4-2026.csv");
+    expect(all).toHaveLength(65);
+    let from = 1;
+    for (const [top, er, ee, sk, er2] of all) {
+      const to = top === "above" ? 2000000 : sen(top);
+      for (const w of [from, to])
+        expect([w, socso(w, 1), skbbk(w, "2027-01-01"), socso(w, 2).employer]).toEqual([
+          w, { employer: sen(er), employee: sen(ee) }, sen(sk), sen(er2)]);
+      from = to + 1;
+    }
   });
 });
 

@@ -16,7 +16,7 @@ Built: employees, payroll run, EPF, SOCSO, SKBBK, EIS, PCB, payslips, summary. O
 
 Where the build differs from the sections below:
 
-- Statutory rates live in `src/lib/payroll/tables.ts` with effective dates, not in database tables. The amounts are provisional; the app shows a warning until they are checked.
+- Statutory rates live in `src/lib/payroll/tables.ts` with effective dates, not in database tables. EPF, SOCSO and SKBBK match every band of the official tables (copies in `tests/official`). EIS and PCB are provisional; the app shows a warning until they are checked.
 - Payslips are printed or saved as PDF from the browser. The summary is a CSV file that Excel opens.
 - The 26 days and 7.5 hours are fixed in the calculation. Days worked are keyed in each month.
 - **Removed at your request:** allowances, bonus, unpaid leave, zakat and CP38. Ignore them where the sections below mention them.
@@ -141,7 +141,7 @@ January 2027. Citizen, 30, single; RM2,000 basic; 26 days with 1.5 OT hours; SKB
 | Employer: EPF 260.00 + SOCSO 44.65 + EIS 5.10 | 309.75 |
 | **Total employer cost** | **2,909.75** |
 
-With SKBBK set to no, net pay is RM2,362.15. SOCSO, EIS and SKBBK amounts are provisional **[V]**.
+With SKBBK set to no, net pay is RM2,362.15. EIS and PCB are provisional **[V]**.
 
 Other required tests: 27-day month; part-month join and resign; warning at age 60; SKBBK yes and no; wages at band edges and above RM6,000; heavy OT month triggering PCB; salary change between months.
 
@@ -199,4 +199,4 @@ The official sites could not be opened from the build environment. Figures here 
 
 **Waiting on you:**
 
-1. The statutory table files: EPF, SOCSO, EIS, SKBBK and PCB. They will be used to check and replace the provisional amounts.
+1. The EIS (Act 800) table and the LHDN 2027 PCB specification.

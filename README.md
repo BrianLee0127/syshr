@@ -2,7 +2,7 @@
 
 Simple Malaysian payroll: employees, monthly payroll, statutory contributions (EPF, SOCSO, SKBBK, EIS, PCB) and payslips. See [the spec](docs/spec.md).
 
-**Not ready for real pay yet.** Statutory amounts are provisional until checked against the official tables.
+**Not ready for real pay yet.** EPF, SOCSO and SKBBK match the official tables. EIS and PCB are not yet checked.
 
 ## Run on your computer
 

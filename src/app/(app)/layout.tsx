@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { logout } from "../actions";
-import { TABLES_VERIFIED } from "@/lib/payroll/tables";
+import { UNCHECKED_TABLES } from "@/lib/payroll/tables";
 import { db, must } from "@/lib/supabase";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -13,8 +13,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <form action={logout}><button className="plain">Sign out</button></form>
       </header>
       <main>
-        {allowed && !TABLES_VERIFIED && (
-          <div className="notice">Statutory amounts are provisional. Do not pay staff from them until the official tables have been checked.</div>
+        {allowed && UNCHECKED_TABLES.length > 0 && (
+          <div className="notice">{UNCHECKED_TABLES.join(" and ")} amounts are provisional: not yet checked against the official table. EPF, SOCSO and SKBBK are checked.</div>
         )}
         {allowed ? children : <p>This account has no access. Add it to the admins table.</p>}
       </main>

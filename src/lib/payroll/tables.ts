@@ -1,9 +1,8 @@
 // Statutory rates. All money is integer sen.
 //
-// PROVISIONAL: generated from the published rates and banding rules, and checked against
-// secondary copies of the tables. Replace with the official tables and set VERIFIED to true
-// once every band has been compared.
-export const TABLES_VERIFIED = false;
+// EPF, SOCSO and SKBBK are checked band by band against the official tables in tests/official.
+// Tables still to be checked against an official copy. Payslips stay marked provisional until this is empty.
+export const UNCHECKED_TABLES: string[] = ["EIS", "PCB"];
 
 const RM = 100;
 
@@ -32,14 +31,14 @@ export function epf(wages: number) {
 
 export const PERKESO_CEILING = 6000 * RM;
 
-// Bands below RM200 are irregular: [band top, SOCSO employer, SOCSO employee, EIS]
-const LOW_BANDS: [number, number, number, number][] = [
-  [30 * RM, 40, 10, 5],
-  [50 * RM, 70, 20, 10],
-  [70 * RM, 110, 30, 15],
-  [100 * RM, 150, 40, 20],
-  [140 * RM, 210, 60, 25],
-  [200 * RM, 295, 85, 35],
+// Bands below RM200 are irregular: [band top, SOCSO employer, SOCSO employee, EIS, SKBBK at 0.75%]
+const LOW_BANDS: [number, number, number, number, number][] = [
+  [30 * RM, 40, 10, 5, 20],
+  [50 * RM, 70, 20, 10, 30],
+  [70 * RM, 110, 30, 15, 50],
+  [100 * RM, 150, 40, 20, 65],
+  [140 * RM, 210, 60, 25, 90],
+  [200 * RM, 295, 85, 35, 125],
 ];
 
 /** Middle of the wage band times the rate, to the nearest 5 sen; exact ties go to the amount ending in 5. */
@@ -84,6 +83,8 @@ const SKBBK_PHASES = [
 export function skbbk(wages: number, monthStart: string) {
   const phase = SKBBK_PHASES.findLast((p) => p.from <= monthStart);
   if (!phase || wages <= 0) return 0;
+  const low = LOW_BANDS.find(([top]) => wages <= top);
+  if (low && phase.bp === 75) return low[4]; // later phases need their own official table
   return bandAmount(bandMid(wages), phase.bp);
 }
 

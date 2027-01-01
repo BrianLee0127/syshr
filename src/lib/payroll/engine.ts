@@ -144,7 +144,6 @@ export function calculate(args: {
   else if (ageOn(`${year + 1}${monthEnd(month).slice(4)}`, e.dateOfBirth) >= 60)
     warnings.push("Employee turns 60 within a year. Statutory rules change at 60.");
   if (basic > 0 && basic < minimumWage(month)) warnings.push("Basic salary is below the minimum wage.");
-  if (socsoWages > 0 && socsoWages <= 20000 && e.skbbk) warnings.push("SKBBK for wages of RM200 and below is an estimate. Check the PERKESO table.");
 
   const epfAll = epf(epfWages);
   const s = socso(socsoWages, e.socsoCategory);
