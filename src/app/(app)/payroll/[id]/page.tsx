@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteRun, finaliseRun, reopenRun, saveDays, updateEmployeeList } from "../../../actions";
 import { Form } from "../../../form";
+import { Person, Pill, Stat } from "../../parts";
+import { Icon } from "../../../icons";
 import { loadRun } from "@/lib/data";
 import { monthName, rm } from "@/lib/format";
 import type { PayResult } from "@/lib/payroll/engine";
@@ -11,6 +13,7 @@ const COLS: [string, (r: PayResult) => number][] = [
   ["EIS", (r) => r.eisEmployee], ["PCB", (r) => r.pcb], ["Other", (r) => r.totalDeductions - r.epfEmployee - r.socsoEmployee - r.skbbk - r.eisEmployee - r.pcb],
   ["Net pay", (r) => r.net], ["Employer cost", (r) => r.employerCost],
 ];
+const short = (l: string) => (l === "Employer cost" ? "Total cost" : l); // fits beside the figure on a phone
 
 export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,12 +30,18 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   ];
   return (
     <>
+      <Link className="back" href="/"><Icon name="back" />All months</Link>
       <div className="between">
-        <h1>{monthName(run.month)} <span className="soft">({draft ? "draft" : "finalised"})</span></h1>
+        <h1>{monthName(run.month)} {draft ? <Pill tone="wait">Draft</Pill> : <Pill tone="good">Finalised</Pill>}</h1>
         <div className="actions">
           <a className="button plain" href={`/payroll/${id}/csv`}>Download summary (Excel CSV)</a>
           <Link className="button" href={`/print/${id}`}>{draft ? "Preview payslips" : "Payslips"}</Link>
         </div>
+      </div>
+      <div className="stats">
+        <Stat icon="payroll" label="Net pay to staff" value={`RM ${rm(sum((r) => r.net))}`} />
+        <Stat icon="bank" label="Statutory to pay" value={`RM ${rm(pay.reduce((t, [, v]) => t + v, 0))}`} />
+        <Stat icon="cost" label="Total company cost" value={`RM ${rm(sum((r) => r.employerCost))}`} />
       </div>
       {notes.map((n) => <div key={n} className="notice">{n}</div>)}
       {slips.flatMap((s) => s.result.errors.map((m) => <div key={s.id + m} className="notice bad">{s.who.full_name}: {m}</div>))}
@@ -45,15 +54,15 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         ) : <p>Days worked: {run.ot_days}</p>}
       </div>
       <div className="card scroll">
-        <table>
+        <table className="stack wide">
           <thead><tr><th>Employee</th>{COLS.map(([l]) => <th key={l} className="num">{l}</th>)}</tr></thead>
           <tbody>{slips.map((s) => (
             <tr key={s.id}>
-              <td><Link href={`/payroll/${id}/${s.id}`}>{s.who.full_name}</Link></td>
-              {COLS.map(([l, f]) => <td key={l} className="num">{l === "OT days" ? s.result.otDays : rm(f(s.result))}</td>)}
+              <td><Person name={s.who.full_name} no={s.who.employee_no}><Link href={`/payroll/${id}/${s.id}`}>{s.who.full_name}</Link></Person></td>
+              {COLS.map(([l, f]) => <td key={l} data-label={short(l)} className="num">{l === "OT days" ? s.result.otDays : rm(f(s.result))}</td>)}
             </tr>
           ))}</tbody>
-          <tfoot><tr><td>Total</td>{COLS.map(([l, f]) => <td key={l} className="num">{l === "OT days" ? "" : rm(sum(f))}</td>)}</tr></tfoot>
+          <tfoot><tr><td>Total</td>{COLS.map(([l, f]) => <td key={l} data-label={short(l)} className="num">{l === "OT days" ? "" : rm(sum(f))}</td>)}</tr></tfoot>
         </table>
       </div>
       <div className="card">

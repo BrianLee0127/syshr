@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EMPLOYEE_COLUMNS, salaryOn, type EmployeeRow } from "@/lib/data";
 import { maskIc, rm } from "@/lib/format";
+import { Person, Pill } from "../parts";
 import { db, must } from "@/lib/supabase";
 
 export default async function Employees() {
@@ -9,17 +10,17 @@ export default async function Employees() {
   return (
     <>
       <div className="between"><h1>Employees</h1><Link className="button" href="/employees/new">Add employee</Link></div>
-      <div className="card scroll">
+      <div className="card">
         {list.length === 0 ? <p className="soft">No employees yet.</p> : (
-          <table>
-            <thead><tr><th>No.</th><th>Name</th><th>IC</th><th>SKBBK</th><th>Status</th><th className="num">Basic (RM)</th></tr></thead>
+          <table className="stack">
+            <thead><tr><th>Employee</th><th>IC</th><th>SKBBK</th><th>Status</th><th className="num">Basic (RM)</th></tr></thead>
             <tbody>{list.map((e) => {
               const basic = salaryOn(e, today);
               return (
                 <tr key={e.id}>
-                  <td>{e.employee_no}</td><td><Link href={`/employees/${e.id}`}>{e.full_name}</Link></td><td>{maskIc(e.ic_no)}</td>
-                  <td>{e.skbbk ? "Yes" : "No"}</td><td>{e.resign_date && e.resign_date < today ? "Left" : "Active"}</td>
-                  <td className="num">{basic === null ? "-" : rm(basic)}</td>
+                  <td><Person name={e.full_name} no={e.employee_no}><Link href={`/employees/${e.id}`}>{e.full_name}</Link></Person></td><td data-label="IC">{maskIc(e.ic_no)}</td>
+                  <td data-label="SKBBK">{e.skbbk ? "Yes" : "No"}</td><td data-label="Status">{e.resign_date && e.resign_date < today ? <Pill tone="off">Left</Pill> : <Pill tone="good">Active</Pill>}</td>
+                  <td data-label="Basic (RM)" className="num">{basic === null ? "-" : rm(basic)}</td>
                 </tr>
               );
             })}</tbody>

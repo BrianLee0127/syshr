@@ -1,5 +1,6 @@
 import { changePassword, saveCompany } from "../../actions";
 import { Form } from "../../form";
+import { PasswordInput } from "../../password";
 import type { Company } from "@/lib/data";
 import { db, must } from "@/lib/supabase";
 
@@ -24,9 +25,9 @@ export default async function Settings() {
         <p className="soft">Use at least 10 characters, and a password you do not use anywhere else. Other phones and computers will be signed out.</p>
         <Form action={changePassword} submit="Change password" clear>
           <div className="grid">
-            <label>Current password<input name="current" type="password" autoComplete="current-password" required /></label>
-            <label>New password<input name="password" type="password" autoComplete="new-password" minLength={10} required /></label>
-            <label>New password again<input name="again" type="password" autoComplete="new-password" required /></label>
+            <PasswordInput name="current" label="Current password" autoComplete="current-password" />
+            <PasswordInput name="password" label="New password" autoComplete="new-password" minLength={10} />
+            <PasswordInput name="again" label="New password again" autoComplete="new-password" />
           </div>
         </Form>
       </div>

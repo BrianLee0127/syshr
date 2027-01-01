@@ -16,6 +16,8 @@ export default async function Print({ params }: { params: Promise<{ id: string }
       <div className="row noprint" style={{ padding: "1rem", justifyContent: "center" }}>
         <Link className="button plain" href={`/payroll/${run.id}`}>Back</Link><PrintButton />
       </div>
+      <p className="swipe noprint">Swipe sideways to see the whole payslip.</p>
+      <div className="sheets">
       {slips.map(({ id, who, result: r }) => {
         // One row per deduction, with the employer's share of the same item beside it.
         const right = r.deductions.map((d) => ({ ...d, employer: r.employer.find((e) => e.label === d.label)?.amount }));
@@ -49,6 +51,7 @@ export default async function Print({ params }: { params: Promise<{ id: string }
           </section>
         );
       })}
+      </div>
     </>
   );
 }

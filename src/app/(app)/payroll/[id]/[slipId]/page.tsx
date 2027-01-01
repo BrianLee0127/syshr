@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { saveSlip } from "../../../../actions";
 import { Form } from "../../../../form";
+import { Icon } from "../../../../icons";
 import { loadRun } from "@/lib/data";
 import { monthName, rm } from "@/lib/format";
 import type { Line } from "@/lib/payroll/engine";
@@ -27,7 +28,7 @@ export default async function SlipPage({ params }: { params: Promise<{ id: strin
   const { input: i, result: r } = slip;
   return (
     <>
-      <p><Link href={`/payroll/${id}`}>Back to {monthName(data.run.month)}</Link></p>
+      <Link className="back" href={`/payroll/${id}`}><Icon name="back" />Back to {monthName(data.run.month)}</Link>
       <h1>{slip.who.full_name}</h1>
       {r.errors.map((m) => <div key={m} className="notice bad">{m}</div>)}
       {r.warnings.map((m) => <div key={m} className="notice">{m}</div>)}
