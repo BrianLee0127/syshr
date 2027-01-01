@@ -112,6 +112,13 @@ describe("overtime", () => {
     expect([r.net, r.employerCost]).toEqual([234300, 290975]);
     expect(r.warnings).toEqual([]);
   });
+  test("extra minutes: 197 minutes brings RM2,600 to RM2,650.51", () => {
+    const r = run({ employee: ot, input: { ...EMPTY_INPUT, otMinutes: 197 } });
+    expect(r.earnings.map((l) => l.amount)).toEqual([200000, 60000, 5051]);
+    expect([r.gross, r.epfWages, r.net, r.employerCost]).toEqual([265051, 200000, 239211, 296216]);
+    expect(run({ input: { ...EMPTY_INPUT, otMinutes: 60 } }).gross).toBe(201538); // no usual OT
+    expect(run({ employee: ot, input: { ...EMPTY_INPUT, otMinutes: 4000 } }).warnings).toHaveLength(1); // over 104 hours
+  });
   test("25 days for everyone, or for one employee", () => {
     expect(run({ employee: ot, otDays: 25 }).gross).toBe(257692);
     expect(run({ employee: ot, input: { ...EMPTY_INPUT, otDays: 25 } }).gross).toBe(257692);

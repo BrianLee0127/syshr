@@ -39,6 +39,8 @@ export default async function SlipPage({ params }: { params: Promise<{ id: strin
               <div className="grid">
                 <label>Days worked<input name="otDays" inputMode="decimal" defaultValue={i.otDays ?? ""} placeholder={i.otDays === null ? `Now ${r.otDays}` : undefined} />
                   <small>Used for overtime only. Blank means the same as everyone else.</small></label>
+                <label>Extra OT (minutes)<input name="otMinutes" inputMode="numeric" defaultValue={i.otMinutes || ""} />
+                  <small>Month total, beyond the usual daily OT. 1 hour = 60.</small></label>
                 <label>Reimbursement (RM)<input name="reimbursement" inputMode="decimal" defaultValue={amount(i.reimbursement)} /></label>
                 <label>Other deduction (RM)<input name="deduction" inputMode="decimal" defaultValue={amount(i.deduction)} /></label>
                 <label>Deduction name<input name="deductionLabel" defaultValue={i.deductionLabel} /></label>

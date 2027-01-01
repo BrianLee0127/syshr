@@ -168,8 +168,10 @@ export async function deleteRun(id: string, _: State, __: FormData) {
 }
 export async function saveSlip(runId: string, slipId: string, _: State, f: FormData) {
   return attempt(async () => {
+    const minutes = text(f, "otMinutes") || "0";
+    if (!/^\d{1,4}$/.test(minutes)) throw new FormError("Extra OT must be a whole number of minutes.");
     const input: PayInput = {
-      otDays: otDays(f),
+      otDays: otDays(f), otMinutes: Number(minutes),
       reimbursement: money(f, "reimbursement", "Reimbursement"),
       deductionLabel: text(f, "deductionLabel"), deduction: money(f, "deduction", "Other deduction"),
     };

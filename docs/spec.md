@@ -56,6 +56,7 @@ overtime = basic / 26 / 7.5 hours x 1.5 x OT hours a day x days worked
 
 - **Dividing by 26 is fixed** every month. This is the Employment Act minimum rate **[V]**.
 - Staff work 9 hours, so OT is 1.5 hours a day, set per employee. At RM2,000 basic that is RM23.08 a day: RM600.00 for 26 days, RM576.92 for 25.
+- **Extra OT** beyond the usual 1.5 hours a day is keyed in per employee as total minutes for the month, at the same 1.5 rate: basic / 26 / 7.5 / 60 x 1.5, or about RM0.2564 a minute at RM2,000. Example: 197 minutes = RM50.51.
 - Rounding is done once, on the month's total. Multiplying the rounded RM23.08 by 26 would give RM600.08 and push gross pay over RM2,600 into the next SOCSO, EIS and SKBBK band.
 - In the month someone joins or leaves, their days must be keyed in.
 - The system warns when the days are more than the Mondays to Saturdays in the month, and when overtime is above 104 hours **[V]**.

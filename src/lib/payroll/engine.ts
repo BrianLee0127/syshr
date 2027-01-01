@@ -17,12 +17,14 @@ export type Employee = {
 export type PayInput = {
   /** null: same days as everyone else this month */
   otDays: number | null;
+  /** overtime beyond the usual daily hours, in minutes for the whole month */
+  otMinutes: number;
   reimbursement: number;
   deductionLabel: string;
   deduction: number;
 };
 export const EMPTY_INPUT: PayInput = {
-  otDays: null, reimbursement: 0, deductionLabel: "", deduction: 0,
+  otDays: null, otMinutes: 0, reimbursement: 0, deductionLabel: "", deduction: 0,
 };
 
 // How each kind of pay is treated.
@@ -122,8 +124,12 @@ export function calculate(args: {
   // In a part month everyone else's days would be too many, so they must be keyed in.
   const fullMonth = employed === total;
   const otDays = input.otDays ?? (fullMonth ? args.otDays : 0);
-  const otHours = otDays * e.otHoursPerDay;
-  add("overtime", "Overtime", overtimePay(basic, otHours), `${otDays} days x ${e.otHoursPerDay} hours`);
+  const usualHours = otDays * e.otHoursPerDay;
+  const otHours = usualHours + input.otMinutes / 60;
+  const usualPay = overtimePay(basic, usualHours);
+  add("overtime", "Overtime", usualPay, `${otDays} days x ${e.otHoursPerDay} hours`);
+  // The month's overtime is rounded once, so the extra line is the total less the usual line.
+  add("overtime", "Extra overtime", overtimePay(basic, otHours) - usualPay, `${input.otMinutes} minutes`);
   if (e.otHoursPerDay > 0) {
     if (!fullMonth && input.otDays === null) warnings.push("Part month: key in the overtime days. None are included yet.");
     if (otDays > workingDays(month)) warnings.push(`Overtime is for ${otDays} days, but this month has only ${workingDays(month)} days from Monday to Saturday.`);
