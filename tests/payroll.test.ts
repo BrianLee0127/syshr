@@ -164,7 +164,7 @@ describe("workings shown to the boss", () => {
       near(t.socso[0], basic, r.socsoEmployee, 30); near(t.socso[1], basic, r.socsoEmployer, 92); near(t.eis, basic, r.eisEmployee, 15); near(t.skbbk, basic, r.skbbk, 42);
     }
     const r = run({ employee: ot, input: { ...EMPTY_INPUT, otMinutes: 45 } });
-    expect(r.steps!.pay).toEqual(["", "26 days x RM15.38 x 1.5 hours", "45 min x RM0.26"]);
+    expect(r.steps!.pay).toEqual(["", "26 days x RM23.08 per 1.5 hours", "45 min x RM0.26 per min"]);
     expect(r.steps!.pcb).toBe("No tax at this pay");
   });
   test("rounding the shown rate does not change the pay", () => {

@@ -1,20 +1,16 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { printUrl, type View } from "./url";
 
 /** Choose whose payslip to show. Only the payslips on the page are printed. */
-export function Picker({ run, only, employer, people }: { run: string; only?: string; employer: boolean; people: { id: string; name: string }[] }) {
+export function Picker({ run, view, people }: { run: string; view: View; people: { id: string; name: string }[] }) {
   const router = useRouter();
   return (
-    <label className="picker noprint">Employee
-      <select value={only ?? ""} onChange={(e) => router.push(printUrl(run, e.target.value, employer))}>
+    <div className="picker">
+      <select aria-label="Employee" value={view.only ?? ""} onChange={(e) => router.push(printUrl(run, { ...view, only: e.target.value }))}>
         <option value="">All employees ({people.length})</option>
         {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
-    </label>
+    </div>
   );
 }
-
-const printUrl = (run: string, only: string, employer: boolean) => {
-  const q = new URLSearchParams({ ...(only && { only }), ...(!employer && { employer: "no" }) }).toString();
-  return `/print/${run}${q && `?${q}`}`;
-};
