@@ -206,11 +206,15 @@ describe("payslip", () => {
     expect(daysEmployed("2027-01-01", "2020-01-01", "2027-01-10")).toBe(10);
     expect(run({ employee: { ...emp, joinDate: "2027-01-16" } }).gross).toBe(103226);
   });
-  test("the month of resigning is paid by days worked out of 26", () => {
+  test("the month of resigning is paid by days worked out of the month's working days", () => {
     const leaver = { ...emp, resignDate: "2027-01-17" };
     const r = (basicDays: number | null, employee = leaver) => run({ employee, input: { ...EMPTY_INPUT, basicDays } });
     expect([r(15).gross, r(15).epfWages, r(15).earnings[0].note]).toEqual([115385, 115385, "15 / 26 days"]);
     expect(r(26).gross).toBe(200000);
+    // Divides by the days keyed in for the month, unless other days are keyed in for the employee
+    expect(run({ employee: leaver, otDays: 25, input: { ...EMPTY_INPUT, basicDays: 15 } }).gross).toBe(120000);
+    const own = run({ employee: leaver, otDays: 25, input: { ...EMPTY_INPUT, basicDays: 15, basicOutOf: 24 } });
+    expect([own.gross, own.earnings[0].note]).toEqual([125000, "15 / 24 days"]);
     expect(r(0).gross).toBe(0);
     // Not keyed in: Mondays to Saturdays, 1 to 17 January, and a reminder to check
     expect([r(null).resigned?.basicDays, r(null).warnings.length]).toEqual([14, 1]);
@@ -220,8 +224,12 @@ describe("payslip", () => {
       const full = r(15, { ...emp, resignDate } as typeof leaver);
       expect([full.gross, full.resigned]).toEqual([200000, undefined]);
     }
-    const late = run({ employee: { ...leaver, otHoursPerDay: 1.5 }, input: { ...EMPTY_INPUT, basicDays: 14, otDays: 26 } });
-    expect(late.warnings.join()).toContain("only 14 days");
+    // Overtime is for the same days, whatever was keyed in before the resign date was set. Its rate stays basic / 26.
+    const worker = { ...leaver, otHoursPerDay: 1.5 };
+    const late = run({ employee: worker, otDays: 25, input: { ...EMPTY_INPUT, basicDays: 15, otDays: 26 } });
+    expect([late.otDays, late.earnings[0].amount, late.earnings[1].amount]).toEqual([15, 120000, overtimePay(200000, 15 * 1.5)]);
+    expect(late.earnings[1].note).toBe("15 days x RM23.08 per 1.5 hours");
+    expect(run({ employee: worker, input: { ...EMPTY_INPUT, otDays: 26 } }).otDays).toBe(14);
   });
   test("reimbursement is paid without contributions or tax", () => {
     const r = run({ input: { ...EMPTY_INPUT, reimbursement: 5000 } });

@@ -19,8 +19,10 @@ export type Employee = {
 export type PayInput = {
   /** null: same days as everyone else this month */
   otDays: number | null;
-  /** Days of basic pay, out of 26, in the month an employee resigns. null: not keyed in yet */
+  /** Days worked in the month an employee resigns, for both basic and overtime. null: not keyed in yet */
   basicDays: number | null;
+  /** The working days of that month to divide by. null: the days keyed in when the month was started */
+  basicOutOf: number | null;
   /** overtime beyond the usual daily hours, in minutes for the whole month */
   otMinutes: number;
   reimbursement: number;
@@ -31,7 +33,7 @@ export type PayInput = {
   advanceDate: string; // YYYY-MM-DD, empty when there is no advance
 };
 export const EMPTY_INPUT: PayInput = {
-  otDays: null, basicDays: null, otMinutes: 0, reimbursement: 0, deductionLabel: "", deduction: 0, advance: 0, advanceDate: "",
+  otDays: null, basicDays: null, basicOutOf: null, otMinutes: 0, reimbursement: 0, deductionLabel: "", deduction: 0, advance: 0, advanceDate: "",
 };
 
 // How each kind of pay is treated.
@@ -52,8 +54,8 @@ export type PayResult = {
   net: number;
   employerCost: number;
   otDays: number;
-  /** Set only in the month an employee resigns, when basic is paid by days out of 26. */
-  resigned?: { date: string; basicDays: number };
+  /** Set only in the month an employee resigns, when basic is paid by days worked out of the month's working days. */
+  resigned?: { date: string; basicDays: number; outOf: number };
   epfWages: number;
   socsoWages: number;
   /** Taxable pay and EPF for next month's year-to-date. */
@@ -141,19 +143,21 @@ export function calculate(args: {
   const last = monthEnd(month);
   const leaves = e.resignDate && e.resignDate >= month && e.resignDate < last ? e.resignDate : null;
   const possible = employed ? workingDays(month, e.joinDate > month ? e.joinDate : month, leaves ?? last) : 0;
-  let basicDays: number | undefined;
+  let resigned: PayResult["resigned"];
   if (leaves && employed) {
-    // The month of resigning is paid by days worked out of 26. Someone joining part way is paid by calendar days.
-    const count = Math.min(possible, OT_DIVISOR_DAYS);
-    basicDays = input.basicDays ?? count;
-    add("basic", "Basic salary", Math.round((basic * basicDays) / OT_DIVISOR_DAYS), `${basicDays} / ${OT_DIVISOR_DAYS} days`);
-    if (input.basicDays === null) warnings.push(`Resigns on ${dayName(leaves)}: basic is for ${count} days, Monday to Saturday up to that date. Check the days and save.`);
-    else if (basicDays !== count) warnings.push(`Resigns on ${dayName(leaves)}: basic is for ${basicDays} days, but there are ${count} days from Monday to Saturday up to that date.`);
+    // The month of resigning is paid by days worked out of the month's working days. Someone joining part way is paid by calendar days.
+    const outOf = input.basicOutOf || args.otDays || workingDays(month);
+    const count = Math.min(possible, outOf);
+    const basicDays = input.basicDays ?? count;
+    resigned = { date: leaves, basicDays, outOf };
+    add("basic", "Basic salary", Math.round((basic * basicDays) / outOf), `${basicDays} / ${outOf} days`);
+    if (input.basicDays === null) warnings.push(`Resigns on ${dayName(leaves)}: pay is for ${count} days, Monday to Saturday up to that date. Check the days and save.`);
+    else if (basicDays !== count) warnings.push(`Resigns on ${dayName(leaves)}: pay is for ${basicDays} days, but there are ${count} days from Monday to Saturday up to that date.`);
   } else add("basic", "Basic salary", Math.round((basic * employed) / total), employed < total ? `${employed} of ${total} days` : undefined);
 
   // In a part month everyone else's days would be too many, so they must be keyed in.
   const fullMonth = employed === total;
-  const otDays = input.otDays ?? (fullMonth ? args.otDays : 0);
+  const otDays = resigned ? resigned.basicDays : input.otDays ?? (fullMonth ? args.otDays : 0);
   const usualHours = otDays * e.otHoursPerDay;
   const otHours = usualHours + input.otMinutes / 60;
   const usualPay = overtimePay(basic, usualHours);
@@ -162,7 +166,7 @@ export function calculate(args: {
   // The month's overtime is rounded once, so the extra line is the total less the usual line.
   const extraPay = overtimePay(basic, otHours) - usualPay;
   add("extraOt", `Overtime: after ${end}`, extraPay, `${input.otMinutes} min x RM${rate(overtimeRate(basic) / 60)} per min`);
-  if (e.otHoursPerDay > 0) {
+  if (e.otHoursPerDay > 0 && !resigned) {
     if (!fullMonth && input.otDays === null) warnings.push("Part month: key in the overtime days. None are included yet.");
     if (otDays > possible) warnings.push(`Overtime is for ${otDays} days, but ${fullMonth ? "this month has" : "the employee has"} only ${possible} days from Monday to Saturday.`);
   }
@@ -234,7 +238,7 @@ export function calculate(args: {
     net,
     employerCost: gross + employer.reduce((t, l) => t + l.amount, 0),
     otDays,
-    ...(leaves && basicDays !== undefined && { resigned: { date: leaves, basicDays } }),
+    ...(resigned && { resigned }),
     epfWages,
     socsoWages,
     taxable,

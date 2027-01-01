@@ -42,7 +42,7 @@ button:hover, .button:hover { filter: brightness(.96); } button:disabled { opaci
 .back { display: inline-flex; align-items: center; gap: .2rem; min-height: 36px; margin-bottom: .4rem; font-weight: 600; text-decoration: none; }
 
 .tick { display: flex; align-items: center; gap: .55rem; min-height: 44px; font-weight: 600; color: var(--ink); cursor: pointer; } .tick input { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--brand); } .entry > div > .tick { align-self: end; } .entry .advance { grid-column: 1 / -1; display: grid; grid-template-columns: 190px 190px; justify-content: end; gap: 1rem; padding: .9rem 1rem; border-radius: 14px; background: var(--bg); }
-.entry .extra { grid-column: 1 / -1; order: 1; display: grid; grid-template-columns: minmax(0, 1fr) 230px; align-items: center; gap: 1rem; padding: .9rem 1rem; border-radius: 14px; background: #fff7ec; } .entry .extra p { margin: 0; color: #7a5414; } .entry .advance { order: 2; }
+.entry .extra { grid-column: 1 / -1; order: 1; display: grid; grid-template-columns: minmax(0, 1fr) 210px; align-items: center; gap: 1rem; padding: .9rem 1rem; border-radius: 14px; background: #fff7ec; } .entry .extra p { margin: 0; color: #7a5414; } .entry .advance { order: 2; }
 .entry { display: grid; margin-bottom: 1.25rem; } .entry > div { display: grid; grid-template-columns: minmax(0, 1fr) 150px 170px 110px; gap: 1rem; align-items: center; padding: .9rem 0; border-top: 1px solid var(--line); }
 .side { display: flex; align-items: center; gap: .6rem; margin-bottom: .3rem; } .side::before { content: ""; width: 5px; height: 1.2em; border-radius: 9px; background: var(--brand); } .side.company::before { background: #3a9a97; } h3 { font-size: .95rem; margin: 1rem 0 .4rem; }
 
