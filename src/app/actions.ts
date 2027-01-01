@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadRun, worksIn } from "@/lib/data";
 import { FormError, date, money, month, required, text } from "@/lib/format";
-import { daysInMonth, type PayInput } from "@/lib/payroll/engine";
+import type { PayInput } from "@/lib/payroll/engine";
 import { PCB_YEARS } from "@/lib/payroll/tables";
 import { db } from "@/lib/supabase";
 
@@ -69,9 +69,9 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
     const opening = {
       opening_year: year ? Number(year) : null,
       opening_gross: money(f, "opening_gross", "Earlier taxable pay"), opening_epf: money(f, "opening_epf", "Earlier EPF"),
-      opening_pcb: money(f, "opening_pcb", "Earlier PCB"), opening_zakat: money(f, "opening_zakat", "Earlier zakat"),
+      opening_pcb: money(f, "opening_pcb", "Earlier PCB"),
     };
-    if (!year && (opening.opening_gross || opening.opening_epf || opening.opening_pcb || opening.opening_zakat))
+    if (!year && (opening.opening_gross || opening.opening_epf || opening.opening_pcb))
       throw new FormError("Enter the year for the earlier pay.");
     const row = {
       employee_no: required(f, "employee_no", "Employee number"), full_name: required(f, "full_name", "Name"), ic_no: ic,
@@ -113,21 +113,6 @@ export async function saveSalary(id: string, _: State, f: FormData) {
     return { ok: "Saved." };
   });
 }
-export async function addAllowance(id: string, _: State, f: FormData) {
-  return attempt(async () => {
-    const amount = money(f, "amount", "Amount");
-    if (!amount) throw new FormError("Amount is required.");
-    check((await (await db()).from("employee_allowances").insert({ employee_id: id, name: required(f, "name", "Name"), amount })).error);
-    return { ok: "Added." };
-  });
-}
-export async function removeAllowance(id: string, _: State, __: FormData) {
-  return attempt(async () => {
-    check((await (await db()).from("employee_allowances").delete().eq("id", id)).error);
-    return undefined;
-  });
-}
-
 async function syncEmployees(runId: string, m: string) {
   const s = await db();
   const [emps, slips] = await Promise.all([
@@ -164,16 +149,11 @@ export async function deleteRun(id: string, _: State, __: FormData) {
     return "/";
   });
 }
-export async function saveSlip(runId: string, slipId: string, m: string, _: State, f: FormData) {
+export async function saveSlip(runId: string, slipId: string, _: State, f: FormData) {
   return attempt(async () => {
-    const days = text(f, "unpaidDays") || "0";
-    if (!/^\d+(\.5)?$/.test(days) || Number(days) > daysInMonth(m)) throw new FormError("Unpaid leave must be whole or half days within the month.");
     const input: PayInput = {
-      unpaidDays: Number(days),
-      allowanceLabel: text(f, "allowanceLabel"), allowance: money(f, "allowance", "Other allowance"),
-      bonus: money(f, "bonus", "Bonus"), reimbursement: money(f, "reimbursement", "Reimbursement"),
+      reimbursement: money(f, "reimbursement", "Reimbursement"),
       deductionLabel: text(f, "deductionLabel"), deduction: money(f, "deduction", "Other deduction"),
-      zakat: money(f, "zakat", "Zakat"), cp38: money(f, "cp38", "CP38"),
     };
     check((await (await db()).from("payslips").update({ input }).eq("id", slipId).eq("run_id", runId)).error);
     return { ok: "Saved." };

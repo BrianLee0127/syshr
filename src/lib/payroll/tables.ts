@@ -19,16 +19,11 @@ function epfBandTop(wages: number) {
   return wages;
 }
 
-/**
- * @param wages all EPF wages for the month, including bonus
- * @param wagesBeforeBonus decides 13% or 12%: a bonus does not move a RM5,000-and-below
- *   employee to the lower employer rate
- */
-export function epf(wages: number, wagesBeforeBonus = wages) {
+export function epf(wages: number) {
   if (wages <= 10 * RM) return { employer: 0, employee: 0 };
   const top = epfBandTop(wages);
   return {
-    employer: ceilRinggit(top, wagesBeforeBonus <= 5000 * RM ? 13 : 12),
+    employer: ceilRinggit(top, wages <= 5000 * RM ? 13 : 12),
     employee: ceilRinggit(top, 11),
   };
 }

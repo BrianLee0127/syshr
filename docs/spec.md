@@ -19,9 +19,9 @@ Where the build differs from the sections below:
 - Statutory rates live in `src/lib/payroll/tables.ts` with effective dates, not in database tables. The amounts are provisional; the app shows a warning until they are checked.
 - Payslips are printed or saved as PDF from the browser. The summary is a CSV file that Excel opens.
 - Work days and hours per day will be added with overtime.
-- Allowances count for EPF, SOCSO, EIS, SKBBK and PCB. Individual settings per allowance are not built.
+- **Removed at your request:** allowances, bonus, unpaid leave, zakat and CP38. Ignore them where the sections below mention them.
 - TP1 reliefs are not built. SKBBK has a yes/no setting without a date; finalised months keep the setting used at the time.
-- Unpaid leave is deducted at basic / calendar days in the month.
+- A month's pay can still include a reimbursement and one other deduction. If LHDN ever sends a CP38 letter (overdue tax to deduct), enter it there and name it CP38.
 
 ## 2. Employee module
 

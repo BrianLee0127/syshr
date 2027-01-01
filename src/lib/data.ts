@@ -8,9 +8,8 @@ export type EmployeeRow = {
   epf_no: string; socso_no: string; tax_no: string; socso_category: 1 | 2; skbbk: boolean;
   marital_status: "single" | "married" | "divorced_widowed"; spouse_working: boolean; children: number;
   bank_name: string; bank_account: string; opening_year: number | null;
-  opening_gross: number; opening_epf: number; opening_pcb: number; opening_zakat: number;
+  opening_gross: number; opening_epf: number; opening_pcb: number;
   salary_history: { id: string; effective_from: string; amount: number }[];
-  employee_allowances: { id: string; name: string; amount: number }[];
 };
 export type Run = {
   id: string; month: string; status: "draft" | "finalised"; finalised_at: string | null;
@@ -20,7 +19,7 @@ export type Company = { name: string; registration_no: string; address: string }
 export type Snapshot = Pick<EmployeeRow, "employee_no" | "full_name" | "ic_no" | "epf_no" | "socso_no" | "tax_no" | "bank_name" | "bank_account"> & { company: Company };
 export type Slip = { id: string; employeeId: string; input: PayInput; result: PayResult; who: Snapshot };
 
-export const EMPLOYEE_COLUMNS = "*, salary_history(id, effective_from, amount), employee_allowances(id, name, amount)";
+export const EMPLOYEE_COLUMNS = "*, salary_history(id, effective_from, amount)";
 
 export const worksIn = (month: string, e: { join_date: string; resign_date: string | null }) =>
   daysEmployed(month, e.join_date, e.resign_date) > 0;
@@ -65,12 +64,12 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
     const open = e.opening_year === year;
     const ytd: Ytd = {
       gross: open ? e.opening_gross : 0, epf: open ? e.opening_epf : 0,
-      pcb: open ? e.opening_pcb : 0, zakat: open ? e.opening_zakat : 0,
+      pcb: open ? e.opening_pcb : 0,
     };
     for (const p of earlier.flatMap((x) => x.payslips)) {
       if (p.employee_id !== e.id || !p.result) continue;
       ytd.gross += p.result.taxable; ytd.epf += p.result.epfEmployee;
-      ytd.pcb += p.result.pcb; ytd.zakat += p.result.zakat;
+      ytd.pcb += p.result.pcb;
     }
     const input = { ...EMPTY_INPUT, ...r.input };
     const result = calculate({
@@ -81,7 +80,6 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
         spouseWorking: e.spouse_working, children: e.children,
       },
       basic: salaryOn(e, monthEnd(run.month)),
-      allowances: e.employee_allowances,
       input,
       ytd,
     });

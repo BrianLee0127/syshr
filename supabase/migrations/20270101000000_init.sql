@@ -41,7 +41,6 @@ create table employees (
   opening_gross bigint not null default 0 check (opening_gross >= 0),
   opening_epf bigint not null default 0 check (opening_epf >= 0),
   opening_pcb bigint not null default 0 check (opening_pcb >= 0),
-  opening_zakat bigint not null default 0 check (opening_zakat >= 0),
   created_at timestamptz not null default now()
 );
 
@@ -52,14 +51,6 @@ create table salary_history (
   amount bigint not null check (amount > 0),
   unique (employee_id, effective_from)
 );
-
-create table employee_allowances (
-  id uuid primary key default gen_random_uuid(),
-  employee_id uuid not null references employees on delete cascade,
-  name text not null,
-  amount bigint not null check (amount > 0)
-);
-create index on employee_allowances (employee_id);
 
 create table payroll_runs (
   id uuid primary key default gen_random_uuid(),
@@ -137,7 +128,7 @@ begin
 end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['company','employees','salary_history','employee_allowances','payroll_runs','payslips'] loop
+  foreach t in array array['company','employees','salary_history','payroll_runs','payslips'] loop
     execute format('alter table %I enable row level security', t);
     execute format('create policy "admin only" on %I for all to authenticated using ((select is_admin())) with check ((select is_admin()))', t);
     execute format('revoke all on %I from anon', t);

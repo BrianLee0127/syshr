@@ -14,28 +14,19 @@ export type Employee = {
 
 /** What the boss keys in for one employee for one month. Money in sen. */
 export type PayInput = {
-  unpaidDays: number;
-  allowanceLabel: string;
-  allowance: number;
-  bonus: number;
   reimbursement: number;
   deductionLabel: string;
   deduction: number;
-  zakat: number;
-  cp38: number;
 };
 export const EMPTY_INPUT: PayInput = {
-  unpaidDays: 0, allowanceLabel: "", allowance: 0, bonus: 0, reimbursement: 0,
-  deductionLabel: "", deduction: 0, zakat: 0, cp38: 0,
+  reimbursement: 0, deductionLabel: "", deduction: 0,
 };
 
 // How each kind of pay is treated. Overtime will be added here as
-// { epf: false, socso: true, pcb: "normal" } once its formula is confirmed.
+// { epf: false, socso: true, pcb: true } once its formula is confirmed.
 const KINDS = {
-  basic: { epf: true, socso: true, pcb: "normal" },
-  allowance: { epf: true, socso: true, pcb: "normal" },
-  bonus: { epf: true, socso: false, pcb: "additional" },
-  reimbursement: { epf: false, socso: false, pcb: "none" },
+  basic: { epf: true, socso: true, pcb: true },
+  reimbursement: { epf: false, socso: false, pcb: false },
 } as const;
 
 export type Line = { label: string; note?: string; amount: number };
@@ -59,8 +50,6 @@ export type PayResult = {
   eisEmployer: number;
   skbbk: number;
   pcb: number;
-  cp38: number;
-  zakat: number;
   warnings: string[];
   /** Problems that stop the payroll from being finalised. */
   errors: string[];
@@ -88,11 +77,10 @@ export function calculate(args: {
   month: string; // first day, YYYY-MM-01
   employee: Employee;
   basic: number | null; // monthly basic in force
-  allowances: { name: string; amount: number }[];
   input: PayInput;
   ytd?: Ytd;
 }): PayResult {
-  const { month, employee: e, allowances, input } = args;
+  const { month, employee: e, input } = args;
   const ytd = args.ytd ?? NO_YTD;
   const year = Number(month.slice(0, 4));
   const warnings: string[] = [];
@@ -102,20 +90,11 @@ export function calculate(args: {
 
   const total = daysInMonth(month);
   const employed = daysEmployed(month, e.joinDate, e.resignDate);
-  const prorate = (sen: number) => Math.round((sen * employed) / total);
-
   const pay: { kind: keyof typeof KINDS; line: Line }[] = [];
   const add = (kind: keyof typeof KINDS, label: string, amount: number, note?: string) =>
     amount !== 0 && pay.push({ kind, line: { label, amount, note } });
 
-  const partNote = employed < total ? `${employed} of ${total} days` : undefined;
-  add("basic", "Basic salary", prorate(basic), partNote);
-  if (input.unpaidDays > employed) errors.push("Unpaid leave is longer than the days employed.");
-  else
-    add("basic", "Unpaid leave", -Math.round((basic * input.unpaidDays) / total), `${input.unpaidDays} of ${total} days`);
-  for (const a of allowances) add("allowance", a.name, prorate(a.amount), partNote);
-  add("allowance", input.allowanceLabel || "Other allowance", input.allowance);
-  add("bonus", "Bonus", input.bonus);
+  add("basic", "Basic salary", Math.round((basic * employed) / total), employed < total ? `${employed} of ${total} days` : undefined);
   add("reimbursement", "Reimbursement", input.reimbursement);
 
   const sum = (f: (k: (typeof KINDS)[keyof typeof KINDS]) => boolean) =>
@@ -123,10 +102,8 @@ export function calculate(args: {
 
   const gross = sum(() => true);
   const epfWages = sum((k) => k.epf);
-  const epfWagesNormal = sum((k) => k.epf && k.pcb !== "additional");
   const socsoWages = sum((k) => k.socso);
-  const normal = sum((k) => k.pcb === "normal");
-  const additional = sum((k) => k.pcb === "additional");
+  const taxable = sum((k) => k.pcb);
 
   if (ageOn(monthEnd(month), e.dateOfBirth) >= 60)
     errors.push("Employee is 60 or above. Different EPF, SOCSO and EIS rules apply, which this system does not calculate.");
@@ -135,8 +112,7 @@ export function calculate(args: {
   if (basic > 0 && basic < minimumWage(month)) warnings.push("Basic salary is below the minimum wage.");
   if (socsoWages > 0 && socsoWages <= 20000 && e.skbbk) warnings.push("SKBBK for wages of RM200 and below is an estimate. Check the PERKESO table.");
 
-  const epfAll = epf(epfWages, epfWagesNormal);
-  const epfNormal = epf(epfWagesNormal);
+  const epfAll = epf(epfWages);
   const s = socso(socsoWages, e.socsoCategory);
   const ei = eis(socsoWages);
   const sk = e.skbbk ? skbbk(socsoWages, month) : 0;
@@ -150,11 +126,8 @@ export function calculate(args: {
       category: e.maritalStatus === "single" ? 1 : e.maritalStatus === "married" && !e.spouseWorking ? 2 : 3,
       children: e.children,
       ytd,
-      normal,
-      normalEpf: epfNormal.employee,
-      additional,
-      additionalEpf: epfAll.employee - epfNormal.employee,
-      zakat: input.zakat,
+      normal: taxable,
+      normalEpf: epfAll.employee,
     });
 
   const deductions: Line[] = [
@@ -163,8 +136,6 @@ export function calculate(args: {
     ...(e.skbbk ? [{ label: "SKBBK (LINDUNG 24 Jam)", amount: sk }] : []),
     { label: "EIS (SIP)", amount: ei.employee },
     { label: "PCB", amount: tax },
-    { label: "CP38", amount: input.cp38 },
-    { label: "Zakat", amount: input.zakat },
     { label: input.deductionLabel || "Other deduction", amount: input.deduction },
   ].filter((l, i) => i < (e.skbbk ? 5 : 4) || l.amount !== 0);
   const employer: Line[] = [
@@ -187,7 +158,7 @@ export function calculate(args: {
     employerCost: gross + employer.reduce((t, l) => t + l.amount, 0),
     epfWages,
     socsoWages,
-    taxable: normal + additional,
+    taxable,
     epfEmployee: epfAll.employee,
     epfEmployer: epfAll.employer,
     socsoEmployee: s.employee,
@@ -196,8 +167,6 @@ export function calculate(args: {
     eisEmployer: ei.employer,
     skbbk: sk,
     pcb: tax,
-    cp38: input.cp38,
-    zakat: input.zakat,
     warnings,
     errors,
   };

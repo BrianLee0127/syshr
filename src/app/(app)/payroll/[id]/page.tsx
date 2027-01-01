@@ -23,7 +23,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     ["EPF (KWSP), employer and employee", sum((r) => r.epfEmployee + r.epfEmployer)],
     ["SOCSO, employer and employee", sum((r) => r.socsoEmployee + r.socsoEmployer)],
     ["SKBBK", sum((r) => r.skbbk)], ["EIS, employer and employee", sum((r) => r.eisEmployee + r.eisEmployer)],
-    ["PCB", sum((r) => r.pcb)], ["CP38", sum((r) => r.cp38)], ["Zakat", sum((r) => r.zakat)],
+    ["PCB", sum((r) => r.pcb)],
   ];
   return (
     <>

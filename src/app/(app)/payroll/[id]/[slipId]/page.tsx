@@ -35,17 +35,11 @@ export default async function SlipPage({ params }: { params: Promise<{ id: strin
         {data.run.status === "draft" && (
           <div className="card">
             <h2>This month</h2>
-            <Form action={saveSlip.bind(null, id, slipId, data.run.month)} submit="Save and recalculate">
+            <Form action={saveSlip.bind(null, id, slipId)} submit="Save and recalculate">
               <div className="grid">
-                <label>Unpaid leave (days)<input name="unpaidDays" inputMode="decimal" defaultValue={i.unpaidDays || ""} /></label>
-                <label>Bonus (RM)<input name="bonus" inputMode="decimal" defaultValue={amount(i.bonus)} /></label>
-                <label>Other allowance (RM)<input name="allowance" inputMode="decimal" defaultValue={amount(i.allowance)} /></label>
-                <label>Allowance name<input name="allowanceLabel" defaultValue={i.allowanceLabel} /></label>
                 <label>Reimbursement (RM)<input name="reimbursement" inputMode="decimal" defaultValue={amount(i.reimbursement)} /></label>
-                <label>Zakat (RM)<input name="zakat" inputMode="decimal" defaultValue={amount(i.zakat)} /></label>
                 <label>Other deduction (RM)<input name="deduction" inputMode="decimal" defaultValue={amount(i.deduction)} /></label>
                 <label>Deduction name<input name="deductionLabel" defaultValue={i.deductionLabel} /></label>
-                <label>CP38 (RM)<input name="cp38" inputMode="decimal" defaultValue={amount(i.cp38)} /></label>
               </div>
             </Form>
           </div>

@@ -8,7 +8,7 @@ const emp: Employee = {
   skbbk: true, maritalStatus: "single", spouseWorking: false, children: 0,
 };
 const run = (o: Partial<Parameters<typeof calculate>[0]> = {}) =>
-  calculate({ month: "2027-01-01", employee: emp, basic: 200000, allowances: [], input: EMPTY_INPUT, ...o });
+  calculate({ month: "2027-01-01", employee: emp, basic: 200000, input: EMPTY_INPUT, ...o });
 
 describe("contribution tables match published amounts", () => {
   test.each([
@@ -33,12 +33,11 @@ describe("contribution tables match published amounts", () => {
     expect(epf(200001)).toEqual({ employer: 26300, employee: 22300 }); // RM2,020 band, rounded up
     expect(epf(500000).employer).toBe(65000);
     expect(epf(500001)).toEqual({ employer: 61200, employee: 56100 });
-    expect(epf(600000, 500000).employer).toBe(78000); // bonus keeps 13%
   });
 });
 
 describe("PCB", () => {
-  const base = { year: 2027, month: 1, category: 1 as const, children: 0, ytd: NO_YTD, additional: 0, additionalEpf: 0, zakat: 0 };
+  const base = { year: 2027, month: 1, category: 1 as const, children: 0, ytd: NO_YTD };
   test("nil at RM2,600", () => expect(pcb({ ...base, normal: 260000, normalEpf: 22000 })).toBe(0));
   test("RM10 threshold", () => {
     // RM3,915 x 12 - 2,640 - 12,000 = 32,340; tax 120.20 a year = 10.01 a month
@@ -53,10 +52,6 @@ describe("PCB", () => {
     // 44,000 - 4,000 - 4,000 = 36,000; 600 + 60 = 660; / 12 = 55
     expect(pcb({ ...base, category: 2, children: 2, normal: 500000, normalEpf: 55000 })).toBe(5500);
   });
-  test("bonus is charged in full this month", () => {
-    // P with bonus 54,000: 1,500 + 11% x 4,000 = 1,940; less 1,140 = 800; plus 95
-    expect(pcb({ ...base, normal: 500000, normalEpf: 55000, additional: 1000000, additionalEpf: 110000 })).toBe(89500);
-  });
   test("steady pay collects exactly the year's tax", () => {
     const ytd = { ...NO_YTD };
     for (let month = 1; month <= 12; month++) {
@@ -65,7 +60,6 @@ describe("PCB", () => {
     }
     expect(ytd.pcb).toBe(114000);
   });
-  test("zakat reduces PCB", () => expect(pcb({ ...base, normal: 500000, normalEpf: 55000, zakat: 5000 })).toBe(4500));
 });
 
 describe("payslip", () => {
@@ -81,15 +75,14 @@ describe("payslip", () => {
     expect(r.net).toBe(run().net + 1465);
     expect(r.deductions.some((d) => d.label.startsWith("SKBBK"))).toBe(false);
   });
-  test("part month and unpaid leave use calendar days", () => {
+  test("part month uses calendar days", () => {
     expect(daysEmployed("2027-01-01", "2027-01-16", null)).toBe(16);
     expect(daysEmployed("2027-01-01", "2020-01-01", "2027-01-10")).toBe(10);
     expect(run({ employee: { ...emp, joinDate: "2027-01-16" } }).gross).toBe(103226);
-    expect(run({ input: { ...EMPTY_INPUT, unpaidDays: 1 } }).gross).toBe(200000 - 6452);
   });
-  test("bonus: EPF yes, SOCSO no; reimbursement: neither", () => {
-    const r = run({ input: { ...EMPTY_INPUT, bonus: 100000, reimbursement: 5000 } });
-    expect([r.gross, r.epfWages, r.socsoWages, r.taxable]).toEqual([305000, 300000, 200000, 300000]);
+  test("reimbursement is paid without contributions or tax", () => {
+    const r = run({ input: { ...EMPTY_INPUT, reimbursement: 5000 } });
+    expect([r.gross, r.epfWages, r.socsoWages, r.taxable]).toEqual([205000, 200000, 200000, 200000]);
   });
   test("blocks and warnings", () => {
     expect(run({ employee: { ...emp, dateOfBirth: "1967-01-31" } }).errors).toHaveLength(1);

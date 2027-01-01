@@ -59,7 +59,6 @@ export function EmployeeFields({ e }: { e?: EmployeeRow }) {
         <label>Taxable pay (RM)<input name="opening_gross" inputMode="decimal" defaultValue={amount(e?.opening_gross)} /></label>
         <label>Employee EPF (RM)<input name="opening_epf" inputMode="decimal" defaultValue={amount(e?.opening_epf)} /></label>
         <label>PCB paid (RM)<input name="opening_pcb" inputMode="decimal" defaultValue={amount(e?.opening_pcb)} /></label>
-        <label>Zakat paid (RM)<input name="opening_zakat" inputMode="decimal" defaultValue={amount(e?.opening_zakat)} /></label>
       </div>
     </>
   );
