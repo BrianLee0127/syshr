@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteEmployee, saveEmployee, saveSalary } from "../../../actions";
 import { Form } from "../../../form";
+import { Icon } from "../../../icons";
 import { EmployeeFields } from "../fields";
 import { EMPLOYEE_COLUMNS, type EmployeeRow } from "@/lib/data";
 import { monthName, rm } from "@/lib/format";
@@ -12,6 +14,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
   if (!e) notFound();
   return (
     <>
+      <Link className="back" href="/employees"><Icon name="back" />All employees</Link>
       <h1>{e.full_name}</h1>
       <div>
         <div className="card">
