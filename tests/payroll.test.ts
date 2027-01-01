@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { EMPTY_INPUT, calculate, daysEmployed, overtimePay, workingDays, type Employee } from "@/lib/payroll/engine";
+import { EMPTY_INPUT, bikOn, calculate, daysEmployed, overtimePay, workingDays, type Employee } from "@/lib/payroll/engine";
 import { NO_YTD, pcb, pcbWork } from "@/lib/payroll/pcb";
 import { PCB_YEARS, eis, epf, skbbk, socso } from "@/lib/payroll/tables";
 
@@ -103,6 +103,12 @@ describe("PCB", () => {
     expect([r.pcb, r.taxable, r.gross]).toEqual([23175, 622085, 600000]);
     expect(r.steps!.pcb).toBe("Income tax, with RM 220.85 benefit in kind");
     for (const k of ["gross", "epfWages", "socsoWages", "epfEmployee", "employerCost", "earnings"] as const) expect(r[k]).toEqual(without[k]);
+  });
+  test("benefit in kind by effective date", () => {
+    const rows = [{ from: "2026-09-10", amount: 30000 }, { from: "2026-01-01", amount: 22085 }, { from: "2027-03-01", amount: 0 }];
+    const on = (m: string) => bikOn(rows, `${m}-01`).amount;
+    expect([on("2025-12"), on("2026-08"), on("2026-09"), on("2026-12"), on("2027-01"), on("2027-03")]).toEqual([0, 22085, 30000, 30000, 0, 0]);
+    expect(["2026-12-01", "2027-01-01", "2027-03-01"].map((m) => bikOn(rows, m).expired)).toEqual([false, true, false]);
   });
   test("nil at RM2,600", () => expect(pcb({ ...base, normal: 260000, normalEpf: 22000 })).toBe(0));
   test("RM10 threshold", () => {

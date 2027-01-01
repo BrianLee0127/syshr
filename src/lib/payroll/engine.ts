@@ -106,6 +106,15 @@ export const daysInMonth = (monthStart: string) => {
 };
 export const monthEnd = (monthStart: string) => monthStart.slice(0, 8) + daysInMonth(monthStart);
 
+/** A monthly benefit in kind, in sen, from a date. */
+export type Bik = { from: string; amount: number };
+/** The benefit in kind for a month. LHDN does not carry it over, so only lines dated in the same year count. */
+export function bikOn(bik: Bik[], month: string) {
+  const line = bik.filter((b) => b.from <= monthEnd(month)).sort((a, b) => a.from.localeCompare(b.from)).at(-1);
+  const current = line?.from.slice(0, 4) === month.slice(0, 4);
+  return { amount: current ? line!.amount : 0, expired: !current && !!line?.amount };
+}
+
 /** Calendar days employed in the month, counting join and resign dates. */
 export function daysEmployed(monthStart: string, join: string, resign: string | null) {
   const last = monthEnd(monthStart);

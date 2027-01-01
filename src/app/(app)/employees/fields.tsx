@@ -1,4 +1,5 @@
 "use client";
+import { BikFields } from "./bik";
 import { useState } from "react";
 import type { EmployeeRow } from "@/lib/data";
 import { USUAL_OT_HOURS_PER_DAY } from "@/lib/payroll/engine";
@@ -65,12 +66,7 @@ export function EmployeeFields({ e }: { e?: EmployeeRow }) {
         <label>Bank<input name="bank_name" defaultValue={e?.bank_name} /></label>
         <label>Account no.<input name="bank_account" defaultValue={e?.bank_account} /></label>
       </div>
-      <h2>Benefit in kind</h2>
-      <p className="soft">For a company car, phone or similar that is taxable. It is counted for PCB only, every month of that year, and never added to the pay. Enter it again each January. Leave blank if none.</p>
-      <div className="grid">
-        <label>Year<input name="bik_year" inputMode="numeric" defaultValue={e?.bik_year ?? ""} /></label>
-        <label>Amount a month (RM)<input name="bik_month" inputMode="decimal" defaultValue={amount(e?.bik_month)} /></label>
-      </div>
+      <BikFields bik={e?.bik ?? []} />
       <h2>Earlier pay this year, not run in this system</h2>
       <p className="soft">For a new joiner, or if you start using this system mid-year. Needed for PCB. Otherwise leave blank.</p>
       <div className="grid">
