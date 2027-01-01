@@ -8,7 +8,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <>
       <header className="top">
         <strong>syshr</strong>
-        <Link href="/">Payroll</Link><Link href="/employees">Employees</Link><Link href="/settings">Company</Link>
+        <Link href="/">Payroll</Link><Link href="/employees">Employees</Link><Link href="/settings">Settings</Link>
         <form action={logout}><button className="plain">Sign out</button></form>
       </header>
       <main>

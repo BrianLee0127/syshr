@@ -47,6 +47,27 @@ export async function logout() {
   redirect("/login");
 }
 
+export async function changePassword(_: State, f: FormData): Promise<State> {
+  const [current, password, again] = ["current", "password", "again"].map((k) => String(f.get(k) ?? ""));
+  if (password.length < 10) return { error: "The new password needs at least 10 characters." };
+  if (new TextEncoder().encode(password).length > 72) return { error: "The new password is too long. Use 72 characters or fewer." };
+  if (password !== again) return { error: "The two new passwords are not the same." };
+  if (password === current) return { error: "The new password is the same as the current one." };
+  const { auth } = await db();
+  const { data: { user } } = await auth.getUser();
+  if (!user?.email) redirect("/login");
+  // Ask for the current password again, so an unlocked phone is not enough to take over the account.
+  const signIn = await auth.signInWithPassword({ email: user.email, password: current });
+  if (signIn.error?.code === "invalid_credentials") return { error: "The current password is wrong." };
+  if (signIn.error?.status === 429) return { error: "Too many attempts. Wait a few minutes and try again." };
+  if (signIn.error) return { error: "Cannot reach the database. The password was not changed." };
+  const { error } = await auth.updateUser({ password });
+  if (error?.code === "weak_password") return { error: "That password is too easy to guess. Choose another." };
+  if (error) return { error: "The password was not changed. Try again." };
+  const others = await auth.signOut({ scope: "others" });
+  return { ok: others.error ? "Password changed, but other devices may still be signed in." : "Password changed." };
+}
+
 export async function saveCompany(_: State, f: FormData) {
   return attempt(async () => {
     const row = { name: required(f, "name", "Company name"), registration_no: text(f, "registration_no"), address: text(f, "address") };
