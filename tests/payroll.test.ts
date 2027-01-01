@@ -75,15 +75,25 @@ test("official EIS table (Act 800), every band", () => {
 
 describe("PCB", () => {
   const base = { year: 2027, month: 1, category: 1 as const, children: 0, ytd: NO_YTD };
-  test("LHDN 2027 Table 1", () => {
-    const rows = readFileSync(new URL("./official/pcb-table1-2027.csv", import.meta.url), "utf8").trim().split("\n").slice(1);
-    expect(PCB_YEARS[2027].bands.map((b) => [b.over / 100, b.pct, b.b / 100, b.b2 / 100].join())).toEqual(rows);
+  test.each([2026, 2027])("LHDN %i Table 1", (year) => {
+    const rows = readFileSync(new URL(`./official/pcb-table1-${year}.csv`, import.meta.url), "utf8").trim().split("\n").slice(1);
+    expect(PCB_YEARS[year].bands.map((b) => [b.over / 100, b.pct, b.b / 100, b.b2 / 100].join())).toEqual(rows);
   });
   test("LHDN 2027 worked example, January and February: RM95.00 each", () => {
     // married, wife working, 3 children, RM5,500, EPF RM605
     const lhdn = { ...base, category: 3 as const, children: 3, normal: 550000, normalEpf: 60500 };
     expect(pcb(lhdn)).toBe(9500);
     expect(pcb({ ...lhdn, month: 2, ytd: { gross: 550000, epf: 60500, pcb: 9500 } })).toBe(9500);
+  });
+  test("LHDN 2026 worked example, January and February: RM110.00 each", () => {
+    const lhdn = { ...base, year: 2026, category: 3 as const, children: 3, normal: 550000, normalEpf: 60500 };
+    expect(pcb(lhdn)).toBe(11000);
+    expect(pcb({ ...lhdn, month: 2, ytd: { gross: 550000, epf: 60500, pcb: 11000 } })).toBe(11000);
+  });
+  test("December 2026 after eleven months elsewhere", () => {
+    // 72,000 - 4,000 - 9,000 = 59,000; 1,500 + 11% x 9,000 = 2,490 for the year; 2,490 - 2,282.50 = 207.50
+    const r = run({ month: "2026-12-01", basic: 600000, employee: { ...emp, joinDate: "2024-01-01" }, ytd: { gross: 6600000, epf: 726000, pcb: 228250 } });
+    expect([r.pcb, r.skbbk, r.errors.length]).toEqual([20750, 4465, 0]);
   });
   test("nil at RM2,600", () => expect(pcb({ ...base, normal: 260000, normalEpf: 22000 })).toBe(0));
   test("RM10 threshold", () => {

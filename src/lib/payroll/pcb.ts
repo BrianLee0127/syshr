@@ -22,7 +22,7 @@ export type PcbWork = {
   months: number; // left in the year, with this one
 };
 
-/** LHDN computerised method for resident employees, 2027 specification (1 January 2027). Returns sen.
+/** LHDN computerised method for resident employees, 2026 and 2027 specifications. Returns sen.
  *  Covers regular monthly pay only; a bonus would need the additional remuneration formula. */
 export function pcbWork(i: PcbInput): PcbWork {
   const t = PCB_YEARS[i.year];

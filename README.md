@@ -2,7 +2,7 @@
 
 Simple Malaysian payroll: employees, monthly payroll, statutory contributions (EPF, SOCSO, SKBBK, EIS, PCB) and payslips. See [the spec](docs/spec.md).
 
-EPF, SOCSO, SKBBK, EIS and PCB follow the official 2027 documents (see `tests/official`). Before relying on it, compare one real past month with your old payslips. LHDN has not verified this software for PCB, so confirm any PCB above zero with their calculator.
+EPF, SOCSO, SKBBK, EIS and PCB follow the official documents, PCB for 2026 and 2027 (see `tests/official`). Before relying on it, compare one real past month with your old payslips. LHDN has not verified this software for PCB, so confirm any PCB above zero with their calculator.
 
 ## Run on your computer
 
