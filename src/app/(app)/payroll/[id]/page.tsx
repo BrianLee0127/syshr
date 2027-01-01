@@ -15,8 +15,8 @@ const EMPLOYEE: Cols = [
   ["EIS", (r) => r.eisEmployee], ["PCB", (r) => r.pcb], ["Other", other], ["Net pay", (r) => r.net],
 ];
 const COMPANY: Cols = [
-  ["EPF", (r) => r.epfEmployer], ["SOCSO", (r) => r.socsoEmployer], ["EIS", (r) => r.eisEmployer],
-  ["On top", (r) => r.employerCost - r.gross], ["Gross pay", (r) => r.gross], ["Total cost", (r) => r.employerCost],
+  ["Gross pay", (r) => r.gross], ["EPF", (r) => r.epfEmployer], ["SOCSO", (r) => r.socsoEmployer], ["EIS", (r) => r.eisEmployer],
+  ["On top", (r) => r.employerCost - r.gross], ["Total cost", (r) => r.employerCost],
 ];
 
 /** One row per employee, with a total. */
@@ -83,6 +83,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         )}
       </div>
       <div className="stats">
+        <Stat icon="people" label="Gross pay" value={`RM ${rm(sum((r) => r.gross))}`} />
         <Stat icon="payroll" label="Net pay to staff" value={`RM ${rm(sum((r) => r.net))}`} />
         <Stat icon="bank" label="Statutory to pay" value={`RM ${rm(statutory)}`} />
         <Stat icon="cost" label="Total company cost" value={`RM ${rm(sum((r) => r.employerCost))}`} />
@@ -97,7 +98,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       </div>
       <div className="card">
         <h2 className="side company">Company&apos;s side</h2>
-        <p className="soft">The company pays this on top. It is not taken from the employee.</p>
+        <p className="soft">Gross pay, plus what the company adds on top, gives the total cost. The extra is not taken from the employee.</p>
         <PayTable cols={COMPANY} slips={slips} href={`/payroll/${id}`} />
       </div>
       <div className="card">
