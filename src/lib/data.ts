@@ -7,7 +7,7 @@ export type EmployeeRow = {
   nationality: "citizen" | "pr"; join_date: string; resign_date: string | null;
   epf_no: string; socso_no: string; tax_no: string; socso_category: 1 | 2; skbbk: boolean;
   marital_status: "single" | "married" | "divorced_widowed"; spouse_working: boolean; children: number; ot_hours_per_day: number;
-  bank_name: string; bank_account: string; opening_year: number | null;
+  bank_name: string; bank_account: string; bik_year: number | null; bik_month: number; opening_year: number | null;
   opening_gross: number; opening_epf: number; opening_pcb: number;
   salary_history: { id: string; effective_from: string; amount: number }[];
 };
@@ -83,9 +83,11 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
       otDays: run.ot_days,
       input,
       ytd,
+      benefitInKind: e.bik_year === year ? e.bik_month : 0,
     });
     const blank = [!e.epf_no && "EPF", !e.tax_no && "tax"].filter(Boolean);
     if (blank.length) result.warnings.push(`Missing ${blank.join(", ")} number.`);
+    if (e.bik_month && e.bik_year! < year) result.warnings.push(`Benefit in kind is for ${e.bik_year}, so it is not counted. Enter the ${year} amount on the employee page.`);
     if (!worksIn(run.month, e)) result.errors.push("Not employed in this month. Use \"Update employee list\" to remove.");
     const { full_name, ic_no, epf_no, tax_no, bank_name, bank_account } = e;
     return {

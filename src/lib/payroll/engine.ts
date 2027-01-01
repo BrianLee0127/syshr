@@ -125,6 +125,8 @@ export function calculate(args: {
   otDays: number; // days worked with overtime this month, for everyone
   input: PayInput;
   ytd?: Ytd;
+  /** Benefits in kind for the month: taxed, but not paid, so not part of gross pay. */
+  benefitInKind?: number;
 }): PayResult {
   const { month, employee: e, input } = args;
   const ytd = args.ytd ?? NO_YTD;
@@ -179,7 +181,8 @@ export function calculate(args: {
   const gross = sum(() => true);
   const epfWages = sum((k) => k.epf);
   const socsoWages = sum((k) => k.socso);
-  const taxable = sum((k) => k.pcb);
+  const bik = args.benefitInKind ?? 0;
+  const taxable = sum((k) => k.pcb) + bik;
 
   if (ageOn(monthEnd(month), e.dateOfBirth) >= 60)
     errors.push("Employee is 60 or above. Different EPF, SOCSO and EIS rules apply, which this system does not calculate.");
@@ -253,5 +256,5 @@ export function calculate(args: {
     warnings,
     errors,
   };
-  return { ...result, steps: explain({ result, employee: e, month, tax }) };
+  return { ...result, steps: explain({ result, employee: e, month, tax, bik }) };
 }
