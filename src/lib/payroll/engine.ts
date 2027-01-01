@@ -139,10 +139,10 @@ export function calculate(args: {
   const otHours = usualHours + input.otMinutes / 60;
   const usualPay = overtimePay(basic, usualHours);
   const end = clock(WORK_ENDS + e.otHoursPerDay * 60);
-  add("usualOt", `Being Overtime: (${clock(WORK_ENDS)}-${end})`, usualPay, `${otDays} days x RM${rate(overtimeRate(basic))} x ${e.otHoursPerDay} hours`);
+  add("usualOt", `Being Overtime: (${clock(WORK_ENDS)}-${end})`, usualPay, `${otDays} days x RM${rate(overtimeRate(basic) * e.otHoursPerDay)} per ${e.otHoursPerDay} hours`);
   // The month's overtime is rounded once, so the extra line is the total less the usual line.
   const extraPay = overtimePay(basic, otHours) - usualPay;
-  add("extraOt", `Overtime: after ${end}`, extraPay, `${input.otMinutes} min x RM${rate(overtimeRate(basic) / 60)}`);
+  add("extraOt", `Overtime: after ${end}`, extraPay, `${input.otMinutes} min x RM${rate(overtimeRate(basic) / 60)} per min`);
   if (e.otHoursPerDay > 0) {
     if (!fullMonth && input.otDays === null) warnings.push("Part month: key in the overtime days. None are included yet.");
     if (otDays > workingDays(month)) warnings.push(`Overtime is for ${otDays} days, but this month has only ${workingDays(month)} days from Monday to Saturday.`);
