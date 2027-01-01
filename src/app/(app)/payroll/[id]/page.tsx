@@ -7,6 +7,7 @@ import { Icon } from "../../../icons";
 import { loadRun } from "@/lib/data";
 import { monthName, cash } from "@/lib/format";
 import type { PayResult } from "@/lib/payroll/engine";
+import { Advance } from "./advance";
 import { Pay } from "./pay";
 
 export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
@@ -33,10 +34,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         </div>
       </div>
       <div className="card">
-        <h2>Days and overtime</h2>
+        <h2>Days, overtime and advance</h2>
         {draft ? (
           <>
-            <p className="soft">Key in the days worked. Add extra OT only if there is any: the month&apos;s total minutes beyond the usual daily OT. 1 hour = 60.</p>
+            <p className="soft">Key in the days worked. Add extra OT only if there is any: the month&apos;s total minutes beyond the usual daily OT. 1 hour = 60. Tick Advance if part of the pay was already given; it is taken off the net pay.</p>
             {slips.length > 0 && (
               <Form action={saveOvertime.bind(null, id)} submit="Save and calculate">
                 <div className="entry">
@@ -45,6 +46,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                       <Person name={who.full_name}><b>{who.full_name}</b></Person>
                       <label>Days worked<input name={`days-${slip}`} inputMode="decimal" defaultValue={input.otDays ?? (result.otDays || "")} required /></label>
                       <label>Extra OT (minutes)<input name={`minutes-${slip}`} inputMode="numeric" defaultValue={input.otMinutes || ""} placeholder="0" /></label>
+                      <Advance slip={slip} amount={input.advance ? (input.advance / 100).toFixed(2) : ""} date={input.advanceDate} />
                     </div>
                   ))}
                 </div>
@@ -52,8 +54,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             )}
           </>
         ) : (
-          <table><thead><tr><th>Employee</th><th className="num">Days</th><th className="num">Extra OT</th></tr></thead>
-            <tbody>{slips.map((s) => <tr key={s.id}><td>{s.who.full_name}</td><td className="num">{s.result.otDays}</td><td className="num">{s.input.otMinutes ? `${s.input.otMinutes} min` : "-"}</td></tr>)}</tbody></table>
+          <table className="days"><thead><tr><th>Employee</th><th className="num">Days</th><th className="num">Extra OT</th><th className="num">Advance</th></tr></thead>
+            <tbody>{slips.map((s) => <tr key={s.id}><td>{s.who.full_name}</td><td className="num">{s.result.otDays}</td><td className="num">{s.input.otMinutes ? `${s.input.otMinutes} min` : "-"}</td><td className="num">{s.input.advance ? cash(s.input.advance) : "-"}</td></tr>)}</tbody></table>
         )}
       </div>
       <div className="stats">

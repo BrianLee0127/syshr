@@ -169,7 +169,11 @@ export async function saveOvertime(runId: string, _: State, f: FormData) {
       .map(({ employees: { full_name }, input, ...p }) => {
         const minutes = text(f, `minutes-${p.id}`) || "0";
         if (!/^\d{1,4}$/.test(minutes)) throw new FormError(`${full_name}: Extra OT must be a whole number of minutes.`);
-        return { ...p, input: { ...input, otDays: days(f, `days-${p.id}`, `${full_name}: `), otMinutes: Number(minutes) } };
+        const ticked = f.has(`advance-${p.id}`);
+        const advance = ticked ? money(f, `advanceAmount-${p.id}`, `${full_name}: Advance amount`) : 0;
+        if (ticked && !advance) throw new FormError(`${full_name}: Key in the advance amount, or untick Advance.`);
+        const advanceDate = ticked ? date(f, `advanceDate-${p.id}`, `${full_name}: Advance date`) : "";
+        return { ...p, input: { ...input, advance, advanceDate, otDays: days(f, `days-${p.id}`, `${full_name}: `), otMinutes: Number(minutes) } };
       });
     if (rows.length) check((await s.from("payslips").upsert(rows)).error);
     return { ok: "Saved. The pay below is updated." };

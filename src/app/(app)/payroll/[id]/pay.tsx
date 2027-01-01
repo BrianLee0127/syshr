@@ -6,7 +6,8 @@ import { cash } from "@/lib/format";
 /** One employee's pay: the three main figures, and how they were worked out when opened. */
 export function Pay({ slip: { id, who, result: r }, run, open }: { slip: Slip; run: string; open: boolean }) {
   const s = r.steps; // missing on months finalised before the notes were added
-  const other = r.totalDeductions - r.epfEmployee - r.socsoEmployee - r.skbbk - r.eisEmployee - r.pcb;
+  const advance = r.deductions.find((l) => l.kind === "advance");
+  const other = r.totalDeductions - r.epfEmployee - r.socsoEmployee - r.skbbk - r.eisEmployee - r.pcb - (advance?.amount ?? 0);
   const top = r.employerCost - r.gross;
   // Item, employee's amount and note, company's amount and note
   const rows: [string, number, string | undefined, number | null, string | undefined][] = [
@@ -16,6 +17,7 @@ export function Pay({ slip: { id, who, result: r }, run, open }: { slip: Slip; r
     ["EIS", r.eisEmployee, s?.eis, r.eisEmployer, s?.eis],
     ["PCB", r.pcb, s?.pcb, null, ""],
     ["Other", other, "", null, ""],
+    ["Advance", advance?.amount ?? 0, advance?.note, null, ""],
   ];
   return (
     <details className="pay-row" open={open}>
@@ -36,7 +38,7 @@ export function Pay({ slip: { id, who, result: r }, run, open }: { slip: Slip; r
           <table>
             <thead><tr><th></th><th className="num">Employee</th><th className="num">Company</th></tr></thead>
             <tbody>
-              {rows.filter(([l, a]) => a || (l !== "SKBBK" && l !== "Other")).map(([l, a, an, c, cn]) => (
+              {rows.filter(([l, a]) => a || (!["SKBBK", "Other", "Advance"].includes(l))).map(([l, a, an, c, cn]) => (
                 <tr key={l}><td>{l}</td><td className="num">{cash(a)}{an && <small>{an}</small>}</td><td className="num">{c === null ? "-" : cash(c)}{cn && <small>{cn}</small>}</td></tr>
               ))}
               <tr className="total"><td>Total</td><td className="num">{cash(r.totalDeductions)}</td><td className="num">{cash(top)}</td></tr>

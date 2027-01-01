@@ -171,6 +171,16 @@ describe("workings shown to the boss", () => {
     const r = run({ employee: ot, input: { ...EMPTY_INPUT, otMinutes: 45 } });
     expect(r.earnings.map((l) => l.amount)).toEqual([200000, 60000, 1154]);
   });
+  test("an advance only lowers the net pay", () => {
+    const before = run();
+    const r = run({ input: { ...EMPTY_INPUT, advance: 50000, advanceDate: "2027-01-15" } });
+    expect(r.net).toBe(before.net - 50000);
+    for (const k of ["gross", "epfWages", "socsoWages", "taxable", "pcb", "employerCost"] as const) expect(r[k]).toBe(before[k]);
+    expect(r.deductions.at(-1)).toMatchObject({ label: "Advance", amount: 50000, note: "Paid on 15 Jan 2027" });
+    expect(r.warnings).toEqual(before.warnings);
+    expect(run({ input: { ...EMPTY_INPUT, advance: 50000, advanceDate: "2026-01-15" } }).warnings.join()).toContain("not in this month");
+    expect(run({ input: { ...EMPTY_INPUT, advance: 500000, advanceDate: "2027-01-15" } }).errors).toContain("Net pay is negative.");
+  });
   test("PCB working adds up", () => {
     const t = pcbWork({ year: 2027, month: 1, category: 1, children: 0, ytd: { gross: 0, epf: 0, pcb: 0 }, normal: 600000, normalEpf: 66000 });
     expect(t.income - t.epf - t.reliefs).toBe(t.chargeable);

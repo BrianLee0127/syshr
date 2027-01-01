@@ -1,3 +1,4 @@
+import { dayName } from "../format";
 import { explain, type Steps } from "./explain";
 import { NO_YTD, pcbWork, type PcbWork, type Ytd } from "./pcb";
 import { PCB_YEARS, eis, epf, minimumWage, skbbk, socso } from "./tables";
@@ -23,9 +24,12 @@ export type PayInput = {
   reimbursement: number;
   deductionLabel: string;
   deduction: number;
+  /** Pay already given to the employee, taken off this month's net pay. */
+  advance: number;
+  advanceDate: string; // YYYY-MM-DD, empty when there is no advance
 };
 export const EMPTY_INPUT: PayInput = {
-  otDays: null, otMinutes: 0, reimbursement: 0, deductionLabel: "", deduction: 0,
+  otDays: null, otMinutes: 0, reimbursement: 0, deductionLabel: "", deduction: 0, advance: 0, advanceDate: "",
 };
 
 // How each kind of pay is treated.
@@ -36,7 +40,7 @@ const KINDS = {
   reimbursement: { epf: false, socso: false, pcb: false },
 } as const;
 
-export type Line = { label: string; note?: string; amount: number; kind?: "basic" | "usualOt" | "extraOt" | "reimbursement" };
+export type Line = { label: string; note?: string; amount: number; kind?: "basic" | "usualOt" | "extraOt" | "reimbursement" | "advance" };
 export type PayResult = {
   earnings: Line[];
   deductions: Line[];
@@ -192,12 +196,15 @@ export function calculate(args: {
     { label: "EIS (SIP)", amount: ei.employee },
     { label: "PCB", amount: pcb },
     { label: input.deductionLabel || "Other deduction", amount: input.deduction },
+    { kind: "advance" as const, label: "Advance", amount: input.advance, note: input.advanceDate && `Paid on ${dayName(input.advanceDate)}` },
   ].filter((l, i) => i < (e.skbbk ? 5 : 4) || l.amount !== 0);
   const employer: Line[] = [
     { label: "EPF (KWSP)", amount: epfAll.employer },
     { label: "SOCSO (PERKESO)", amount: s.employer },
     { label: "EIS (SIP)", amount: ei.employer },
   ];
+
+  if (input.advance && input.advanceDate.slice(0, 7) !== month.slice(0, 7)) warnings.push(`The advance date, ${dayName(input.advanceDate)}, is not in this month.`);
 
   const totalDeductions = deductions.reduce((t, l) => t + l.amount, 0);
   const net = gross - totalDeductions;

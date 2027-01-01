@@ -4,6 +4,9 @@ export const rm = (sen: number) =>
 export const cash = (sen: number) => `RM ${rm(sen)}`;
 export const monthName = (d: string) =>
   new Date(d + "T00:00:00Z").toLocaleDateString("en-MY", { month: "long", year: "numeric", timeZone: "UTC" });
+/** "2027-01-15" to "15 Jan 2027" */
+export const dayName = (d: string) =>
+  new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 export const maskIc = (ic: string) => `••••••-••-${ic.slice(-4)}`;
 export const fullIc = (ic: string) => `${ic.slice(0, 6)}-${ic.slice(6, 8)}-${ic.slice(8)}`;
 
