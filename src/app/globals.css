@@ -22,7 +22,10 @@ button:disabled { opacity: .6; } :focus-visible { outline: 2px solid var(--brand
 th { font-size: .82rem; color: var(--soft); font-weight: 600; } .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 tfoot td, tr.total td { font-weight: 600; border-top: 2px solid var(--ink); border-bottom: 0; }
 .login { max-width: 340px; margin: 12vh auto; } .login label { margin-bottom: .9rem; }
-.slip { background: #fff; max-width: 800px; margin: 1.5rem auto; padding: 2rem; border: 1px solid var(--line); }
-.slip .cols { grid-template-columns: 1fr 1fr; } .slip dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem 1rem; margin: 0; } .slip dt { color: var(--soft); } .slip dd { margin: 0; }
+.slip { background: #fff; width: 269mm; max-width: 100%; margin: 1.5rem auto; padding: 2rem; border: 1px solid var(--line); font-size: 13px; color: #111; }
+.slip header { border-bottom: 2px solid #111; padding-bottom: .6rem; } .slip h1 { font-size: 1.2rem; margin: 0; } .slip table { margin-top: 1rem; }
+.slip th, .slip td { border: 1px solid #555; padding: .4rem .6rem; color: #111; font-size: inherit; } .slip th { background: #eee; } .slip .who th { background: #f6f6f6; font-weight: 400; white-space: nowrap; } .slip th.num { text-align: right; }
+.slip .pay tbody tr:not(.sum, .netpay) td { border-top: 0; border-bottom: 0; } .slip .netpay th { font-size: 1.25rem; font-weight: 700; }
+.sign { display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; margin-top: 4.5rem; } .sign div { border-top: 1px solid #111; padding-top: .3rem; }
+@media print { @page { size: A4 landscape; margin: 14mm; } body { background: #fff; font-size: 12px; } .noprint { display: none !important; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .slip { border: 0; margin: 0; padding: 0; width: auto; max-width: none; break-inside: avoid; break-after: page; } .slip:last-child { break-after: auto; } }
 .net { display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 700; border: 2px solid var(--ink); padding: .6rem .9rem; margin: 1.25rem 0; }
-@media print { @page { size: A4; margin: 14mm; } body { background: #fff; font-size: 12px; } .noprint { display: none !important; } .slip { border: 0; margin: 0; padding: 0; max-width: none; break-after: page; } .slip:last-child { break-after: auto; } }
