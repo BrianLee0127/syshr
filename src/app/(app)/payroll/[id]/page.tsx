@@ -5,7 +5,7 @@ import { Form } from "../../../form";
 import { Person, Pill, Stat } from "../../parts";
 import { Icon } from "../../../icons";
 import { loadRun } from "@/lib/data";
-import { monthName, rm } from "@/lib/format";
+import { monthName, cash } from "@/lib/format";
 import type { PayResult } from "@/lib/payroll/engine";
 import { Pay } from "./pay";
 
@@ -57,10 +57,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         )}
       </div>
       <div className="stats">
-        <Stat icon="people" label="Gross pay" value={`RM ${rm(sum((r) => r.gross))}`} />
-        <Stat icon="payroll" label="Net pay to staff" value={`RM ${rm(sum((r) => r.net))}`} />
-        <Stat icon="bank" label="Statutory to pay" value={`RM ${rm(statutory)}`} />
-        <Stat icon="cost" label="Total company cost" value={`RM ${rm(sum((r) => r.employerCost))}`} />
+        <Stat icon="people" label="Gross pay" value={cash(sum((r) => r.gross))} />
+        <Stat icon="payroll" label="Net pay to staff" value={cash(sum((r) => r.net))} />
+        <Stat icon="bank" label="Statutory to pay" value={cash(statutory)} />
+        <Stat icon="cost" label="Total company cost" value={cash(sum((r) => r.employerCost))} />
       </div>
       {notes.map((n) => <div key={n} className="notice">{n}</div>)}
       {slips.flatMap((s) => s.result.errors.map((m) => <div key={s.id + m} className="notice bad">{s.who.full_name}: {m}</div>))}
@@ -75,8 +75,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         <h2>To pay by the 15th of next month</h2>
         <table className="due">
           <thead><tr><th></th><th className="num">From employee</th><th className="num">From company</th><th className="num">Total to pay</th></tr></thead>
-          <tbody>{pay.map(([l, a, b]) => <tr key={l}><td>{l}</td><td className="num">{rm(a)}</td><td className="num">{b ? rm(b) : "-"}</td><td className="num"><b>{rm(a + b)}</b></td></tr>)}</tbody>
-          <tfoot><tr><td>Total</td><td className="num">{rm(pay.reduce((t, x) => t + x[1], 0))}</td><td className="num">{rm(pay.reduce((t, x) => t + x[2], 0))}</td><td className="num">{rm(statutory)}</td></tr></tfoot>
+          <tbody>{pay.map(([l, a, b]) => <tr key={l}><td>{l}</td><td className="num">{cash(a)}</td><td className="num">{b ? cash(b) : "-"}</td><td className="num"><b>{cash(a + b)}</b></td></tr>)}</tbody>
+          <tfoot><tr><td>Total</td><td className="num">{cash(pay.reduce((t, x) => t + x[1], 0))}</td><td className="num">{cash(pay.reduce((t, x) => t + x[2], 0))}</td><td className="num">{cash(statutory)}</td></tr></tfoot>
         </table>
       </div>
       {draft ? (

@@ -4,7 +4,7 @@ import { saveSlip } from "../../../../actions";
 import { Form } from "../../../../form";
 import { Icon } from "../../../../icons";
 import { loadRun } from "@/lib/data";
-import { monthName, rm } from "@/lib/format";
+import { monthName, cash } from "@/lib/format";
 import type { Line } from "@/lib/payroll/engine";
 
 const amount = (sen: number) => (sen ? (sen / 100).toFixed(2) : "");
@@ -13,8 +13,8 @@ function Lines({ title, lines, total, sum }: { title: string; lines: Line[]; tot
     <>
       <h3>{title}</h3>
       <table><tbody>
-        {lines.map((l, i) => <tr key={i}><td>{l.label}{l.note && <small className="note">{l.note}</small>}</td><td className="num">{rm(l.amount)}</td></tr>)}
-        {total && <tr className="total"><td>{total}</td><td className="num">{rm(sum!)}</td></tr>}
+        {lines.map((l, i) => <tr key={i}><td>{l.label}{l.note && <small className="note">{l.note}</small>}</td><td className="num">{cash(l.amount)}</td></tr>)}
+        {total && <tr className="total"><td>{total}</td><td className="num">{cash(sum!)}</td></tr>}
       </tbody></table><br />
     </>
   );
@@ -50,12 +50,12 @@ export default async function SlipPage({ params }: { params: Promise<{ id: strin
           <h2 className="side">Employee&apos;s side</h2>
           <Lines title="Earnings" lines={r.earnings} total="Gross pay" sum={r.gross} />
           <Lines title="Taken from the employee" lines={r.deductions} total="Total deductions" sum={r.totalDeductions} />
-          <div className="net"><span>Net pay</span><span>RM {rm(r.net)}</span></div>
-          <p className="soft">EPF is based on RM{rm(r.epfWages)}. SOCSO{r.skbbk ? ", SKBBK" : ""} and EIS are based on RM{rm(r.socsoWages)}.</p>
+          <div className="net"><span>Net pay</span><span>{cash(r.net)}</span></div>
+          <p className="soft">EPF is based on {cash(r.epfWages)}. SOCSO{r.skbbk ? ", SKBBK" : ""} and EIS are based on {cash(r.socsoWages)}.</p>
         </div>
         <div className="card">
           <h2 className="side company">Company&apos;s side</h2>
-          <p className="soft">The company pays RM{rm(r.employerCost - r.gross)} on top of the gross pay. It is not taken from the employee.</p>
+          <p className="soft">The company pays {cash(r.employerCost - r.gross)} on top of the gross pay. It is not taken from the employee.</p>
           <Lines title="Cost to the company" lines={[{ label: "Gross pay", amount: r.gross }, ...r.employer]} total="Total cost" sum={r.employerCost} />
         </div>
       </div>

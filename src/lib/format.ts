@@ -1,5 +1,7 @@
 export const rm = (sen: number) =>
   (sen / 100).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** With RM in front, for the payroll pages. */
+export const cash = (sen: number) => `RM ${rm(sen)}`;
 export const monthName = (d: string) =>
   new Date(d + "T00:00:00Z").toLocaleDateString("en-MY", { month: "long", year: "numeric", timeZone: "UTC" });
 export const maskIc = (ic: string) => `••••••-••-${ic.slice(-4)}`;
