@@ -106,6 +106,27 @@ export const daysInMonth = (monthStart: string) => {
 };
 export const monthEnd = (monthStart: string) => monthStart.slice(0, 8) + daysInMonth(monthStart);
 
+/** A monthly benefit in kind, in sen, from a date. */
+export type Bik = { from: string; amount: number };
+/** The benefit in kind for a month. LHDN does not carry it over, so only lines dated in the same year count. */
+export function bikOn(bik: Bik[], month: string) {
+  const line = bik.filter((b) => b.from <= monthEnd(month)).sort((a, b) => a.from.localeCompare(b.from)).at(-1);
+  const current = line?.from.slice(0, 4) === month.slice(0, 4);
+  return { amount: current ? line!.amount : 0, expired: !current && !!line?.amount };
+}
+
+/** Pay for one month of the year that was not run here, in sen. */
+export type EarlierMonth = { month: number; gross: number; bik: number; epf: number; pcb: number };
+/** Year-to-date from those months, for a payroll month. Months already run here (numbers in `ran`) are not counted twice. */
+export function earlierPay(months: EarlierMonth[], month: string, ran: number[]): Ytd {
+  const ytd = { gross: 0, epf: 0, pcb: 0 };
+  for (const m of months) {
+    if (m.month >= Number(month.slice(5, 7)) || ran.includes(m.month)) continue;
+    ytd.gross += m.gross + m.bik; ytd.epf += m.epf; ytd.pcb += m.pcb;
+  }
+  return ytd;
+}
+
 /** Calendar days employed in the month, counting join and resign dates. */
 export function daysEmployed(monthStart: string, join: string, resign: string | null) {
   const last = monthEnd(monthStart);

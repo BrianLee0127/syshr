@@ -7,6 +7,7 @@ export const monthName = (d: string) =>
 /** "2027-01-15" to "15 Jan 2027" */
 export const dayName = (d: string) =>
   new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const maskIc = (ic: string) => `••••••-••-${ic.slice(-4)}`;
 export const fullIc = (ic: string) => `${ic.slice(0, 6)}-${ic.slice(6, 8)}-${ic.slice(8)}`;
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { EMPTY_INPUT, calculate, daysEmployed, overtimePay, workingDays, type Employee } from "@/lib/payroll/engine";
+import { EMPTY_INPUT, bikOn, calculate, daysEmployed, earlierPay, overtimePay, workingDays, type Employee } from "@/lib/payroll/engine";
 import { NO_YTD, pcb, pcbWork } from "@/lib/payroll/pcb";
 import { PCB_YEARS, eis, epf, skbbk, socso } from "@/lib/payroll/tables";
 
@@ -103,6 +103,20 @@ describe("PCB", () => {
     expect([r.pcb, r.taxable, r.gross]).toEqual([23175, 622085, 600000]);
     expect(r.steps!.pcb).toBe("Income tax, with RM 220.85 benefit in kind");
     for (const k of ["gross", "epfWages", "socsoWages", "epfEmployee", "employerCost", "earnings"] as const) expect(r[k]).toEqual(without[k]);
+  });
+  test("benefit in kind by effective date", () => {
+    const rows = [{ from: "2026-09-10", amount: 30000 }, { from: "2026-01-01", amount: 22085 }, { from: "2027-03-01", amount: 0 }];
+    const on = (m: string) => bikOn(rows, `${m}-01`).amount;
+    expect([on("2025-12"), on("2026-08"), on("2026-09"), on("2026-12"), on("2027-01"), on("2027-03")]).toEqual([0, 22085, 30000, 30000, 0, 0]);
+    expect(["2026-12-01", "2027-01-01", "2027-03-01"].map((m) => bikOn(rows, m).expired)).toEqual([false, true, false]);
+  });
+  test("earlier pay month by month", () => {
+    const months = Array.from({ length: 11 }, (_, i) => ({ month: i + 1, gross: 600000, bik: 22085, epf: 66000, pcb: 23180 }));
+    const all = earlierPay(months, "2026-12-01", []);
+    expect(all).toEqual({ gross: 6842935, epf: 726000, pcb: 254980 });
+    expect(run({ month: "2026-12-01", basic: 600000, ytd: all, benefitInKind: 22085 }).pcb).toBe(23175);
+    expect(earlierPay(months, "2026-12-01", [11]).pcb).toBe(231800); // November was run here
+    expect(earlierPay(months, "2026-03-01", []).epf).toBe(132000); // only January and February
   });
   test("nil at RM2,600", () => expect(pcb({ ...base, normal: 260000, normalEpf: 22000 })).toBe(0));
   test("RM10 threshold", () => {
