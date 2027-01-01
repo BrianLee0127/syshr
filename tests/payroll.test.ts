@@ -1,0 +1,181 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, test } from "vitest";
+import { EMPTY_INPUT, calculate, daysEmployed, overtimePay, workingDays, type Employee } from "@/lib/payroll/engine";
+import { NO_YTD, pcb } from "@/lib/payroll/pcb";
+import { PCB_YEARS, eis, epf, skbbk, socso } from "@/lib/payroll/tables";
+
+const emp: Employee = {
+  dateOfBirth: "1996-05-10", joinDate: "2024-01-01", resignDate: null, socsoCategory: 1,
+  skbbk: true, maritalStatus: "single", spouseWorking: false, children: 0, otHoursPerDay: 0,
+};
+const run = (o: Partial<Parameters<typeof calculate>[0]> = {}) =>
+  calculate({ month: "2027-01-01", employee: emp, basic: 200000, otDays: 26, input: EMPTY_INPUT, ...o });
+
+describe("contribution tables match published amounts", () => {
+  test.each([
+    // wages, SOCSO employer, SOCSO employee, category 2, SKBBK, EIS
+    [205000, 3585, 1025, 2560, 1535, 410],
+    [255000, 4465, 1275, 3190, 1915, 510],
+    [600000, 10415, 2975, 7440, 4465, 1190],
+    [900000, 10415, 2975, 7440, 4465, 1190], // above the ceiling
+  ])("PERKESO on %i sen", (w, er, ee, cat2, sk, e) => {
+    expect(socso(w, 1)).toEqual({ employer: er, employee: ee });
+    expect(socso(w, 2)).toEqual({ employer: cat2, employee: 0 });
+    expect(skbbk(w, "2027-01-01")).toBe(sk);
+    expect(eis(w)).toEqual({ employer: e, employee: e });
+  });
+  test("PERKESO band edges", () => {
+    expect(socso(200000, 1).employee).toBe(975);
+    expect(socso(200001, 1).employee).toBe(1025);
+  });
+  test("EPF bands", () => {
+    expect(epf(198001)).toEqual({ employer: 26000, employee: 22000 });
+    expect(epf(200000)).toEqual({ employer: 26000, employee: 22000 });
+    expect(epf(200001)).toEqual({ employer: 26300, employee: 22300 }); // RM2,020 band, rounded up
+    expect(epf(500000).employer).toBe(65000);
+    expect(epf(500001)).toEqual({ employer: 61200, employee: 56100 });
+  });
+});
+
+describe("official tables, every band", () => {
+  const rows = (f: string) =>
+    readFileSync(new URL(`./official/${f}`, import.meta.url), "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+  const sen = (v: string) => Math.round(Number(v) * 100);
+  test("EPF Third Schedule Part A, October 2025", () => {
+    const all = rows("epf-part-a-2025-10.csv");
+    expect(all).toHaveLength(401);
+    for (const [from, to, employer, employee] of all)
+      for (const w of [from, to]) expect([w, epf(sen(w))]).toEqual([w, { employer: sen(employer), employee: sen(employee) }]);
+  });
+  test("PERKESO Act 4 with SKBBK, 2026", () => {
+    const all = rows("perkeso-act4-2026.csv");
+    expect(all).toHaveLength(65);
+    let from = 1;
+    for (const [top, er, ee, sk, er2] of all) {
+      const to = top === "above" ? 2000000 : sen(top);
+      for (const w of [from, to])
+        expect([w, socso(w, 1), skbbk(w, "2027-01-01"), socso(w, 2).employer]).toEqual([
+          w, { employer: sen(er), employee: sen(ee) }, sen(sk), sen(er2)]);
+      from = to + 1;
+    }
+  });
+});
+
+test("official EIS table (Act 800), every band", () => {
+  const all = readFileSync(new URL("./official/eis-act800.csv", import.meta.url), "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+  expect(all).toHaveLength(65);
+  let from = 1;
+  for (const [top, each] of all) {
+    const to = top === "above" ? 2000000 : Number(top) * 100;
+    const sen = Math.round(Number(each) * 100);
+    for (const w of [from, to]) expect([w, eis(w)]).toEqual([w, { employer: sen, employee: sen }]);
+    from = to + 1;
+  }
+});
+
+describe("PCB", () => {
+  const base = { year: 2027, month: 1, category: 1 as const, children: 0, ytd: NO_YTD };
+  test("LHDN 2027 Table 1", () => {
+    const rows = readFileSync(new URL("./official/pcb-table1-2027.csv", import.meta.url), "utf8").trim().split("\n").slice(1);
+    expect(PCB_YEARS[2027].bands.map((b) => [b.over / 100, b.pct, b.b / 100, b.b2 / 100].join())).toEqual(rows);
+  });
+  test("LHDN 2027 worked example, January and February: RM95.00 each", () => {
+    // married, wife working, 3 children, RM5,500, EPF RM605
+    const lhdn = { ...base, category: 3 as const, children: 3, normal: 550000, normalEpf: 60500 };
+    expect(pcb(lhdn)).toBe(9500);
+    expect(pcb({ ...lhdn, month: 2, ytd: { gross: 550000, epf: 60500, pcb: 9500 } })).toBe(9500);
+  });
+  test("nil at RM2,600", () => expect(pcb({ ...base, normal: 260000, normalEpf: 22000 })).toBe(0));
+  test("RM10 threshold", () => {
+    // RM3,915 x 12 - 2,640 - 12,000 = 32,340; tax 120.20 a year = 10.01 a month
+    expect(pcb({ ...base, normal: 391500, normalEpf: 22000 })).toBe(1005);
+    expect(pcb({ ...base, normal: 391000, normalEpf: 22000 })).toBe(0);
+  });
+  test("RM5,000 with EPF capped at RM4,000", () => {
+    // 60,000 - 4,000 - 12,000 = 44,000; 600 + 6% x 9,000 = 1,140; / 12 = 95
+    expect(pcb({ ...base, normal: 500000, normalEpf: 55000 })).toBe(9500);
+  });
+  test("non-working spouse and children", () => {
+    // 44,000 - 4,000 - 4,000 = 36,000; 600 + 60 = 660; / 12 = 55
+    expect(pcb({ ...base, category: 2, children: 2, normal: 500000, normalEpf: 55000 })).toBe(5500);
+  });
+  test("steady pay collects exactly the year's tax", () => {
+    const ytd = { ...NO_YTD };
+    for (let month = 1; month <= 12; month++) {
+      const p = pcb({ ...base, month, ytd, normal: 500000, normalEpf: 55000 });
+      ytd.gross += 500000; ytd.epf += 55000; ytd.pcb += p;
+    }
+    expect(ytd.pcb).toBe(114000);
+  });
+});
+
+describe("overtime", () => {
+  const ot = { ...emp, otHoursPerDay: 1.5 };
+  test("RM2,000 basic: RM23.08 a day, RM600 for 26 days", () => {
+    expect(overtimePay(200000, 1.5)).toBe(2308);
+    expect(overtimePay(200000, 39)).toBe(60000);
+  });
+  test("full payslip: no EPF on overtime, SOCSO, SKBBK and EIS on RM2,600", () => {
+    const r = run({ employee: ot });
+    expect([r.gross, r.epfWages, r.socsoWages, r.taxable]).toEqual([260000, 200000, 260000, 260000]);
+    expect([r.epfEmployee, r.socsoEmployee, r.skbbk, r.eisEmployee, r.pcb]).toEqual([22000, 1275, 1915, 510, 0]);
+    expect([r.net, r.employerCost]).toEqual([234300, 290975]);
+    expect(r.warnings).toEqual([]);
+  });
+  test("extra minutes: 197 minutes brings RM2,600 to RM2,650.51", () => {
+    const r = run({ employee: ot, input: { ...EMPTY_INPUT, otMinutes: 197 } });
+    expect(r.earnings.map((l) => l.amount)).toEqual([200000, 60000, 5051]);
+    expect([r.gross, r.epfWages, r.net, r.employerCost]).toEqual([265051, 200000, 239211, 296216]);
+    expect(run({ input: { ...EMPTY_INPUT, otMinutes: 60 } }).gross).toBe(201538); // no usual OT
+    expect(run({ employee: ot, input: { ...EMPTY_INPUT, otMinutes: 4000 } }).warnings).toHaveLength(1); // over 104 hours
+  });
+  test("25 days for everyone, or for one employee", () => {
+    expect(run({ employee: ot, otDays: 25 }).gross).toBe(257692);
+    expect(run({ employee: ot, input: { ...EMPTY_INPUT, otDays: 25 } }).gross).toBe(257692);
+    expect(run({ employee: ot, input: { ...EMPTY_INPUT, otDays: 0 } }).gross).toBe(200000);
+  });
+  test("warnings: part month, more days than the month has, over 104 hours", () => {
+    const part = run({ employee: { ...ot, joinDate: "2027-01-16" } });
+    expect([part.otDays, part.warnings.length]).toEqual([0, 1]);
+    expect([workingDays("2027-01-01"), workingDays("2027-07-01")]).toEqual([26, 27]);
+    expect(run({ employee: ot, otDays: 27 }).warnings).toHaveLength(1);
+    expect(run({ employee: ot, otDays: 27, month: "2027-07-01" }).warnings).toEqual([]);
+    const heavy = run({ employee: { ...emp, otHoursPerDay: 5 } }); // RM4,000 gross, so PCB is due too
+    expect(heavy.warnings.join()).toContain("104 hours");
+    expect(heavy.pcb).toBeGreaterThan(0);
+    expect(heavy.warnings.join()).toContain("PCB is due");
+  });
+});
+
+describe("payslip", () => {
+  test("RM2,000 basic", () => {
+    const r = run();
+    // band RM1,900.01-2,000
+    expect([r.epfEmployee, r.socsoEmployee, r.skbbk, r.eisEmployee, r.pcb]).toEqual([22000, 975, 1465, 390, 0]);
+    expect(r.net).toBe(200000 - 22000 - 975 - 1465 - 390);
+    expect(r.errors).toEqual([]);
+  });
+  test("SKBBK off removes only that line", () => {
+    const r = run({ employee: { ...emp, skbbk: false } });
+    expect(r.net).toBe(run().net + 1465);
+    expect(r.deductions.some((d) => d.label.startsWith("SKBBK"))).toBe(false);
+  });
+  test("part month uses calendar days", () => {
+    expect(daysEmployed("2027-01-01", "2027-01-16", null)).toBe(16);
+    expect(daysEmployed("2027-01-01", "2020-01-01", "2027-01-10")).toBe(10);
+    expect(run({ employee: { ...emp, joinDate: "2027-01-16" } }).gross).toBe(103226);
+  });
+  test("reimbursement is paid without contributions or tax", () => {
+    const r = run({ input: { ...EMPTY_INPUT, reimbursement: 5000 } });
+    expect([r.gross, r.epfWages, r.socsoWages, r.taxable]).toEqual([205000, 200000, 200000, 200000]);
+  });
+  test("blocks and warnings", () => {
+    expect(run({ employee: { ...emp, dateOfBirth: "1967-01-31" } }).errors).toHaveLength(1);
+    expect(run({ employee: { ...emp, dateOfBirth: "1967-02-01" } }).warnings).toHaveLength(1);
+    expect(run({ basic: null }).errors).toHaveLength(1);
+    expect(run({ month: "2028-01-01" }).errors).toHaveLength(1);
+    expect(run({ basic: 190000 }).warnings).toEqual([]);
+    expect(run({ basic: 190000, month: "2027-06-01" }).warnings).toHaveLength(1);
+    expect(run({ input: { ...EMPTY_INPUT, deduction: 300000 } }).errors).toHaveLength(1);
+  });
+});

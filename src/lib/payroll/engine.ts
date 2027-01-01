@@ -1,0 +1,215 @@
+import { NO_YTD, pcb, type Ytd } from "./pcb";
+import { PCB_YEARS, eis, epf, minimumWage, skbbk, socso } from "./tables";
+
+export type Employee = {
+  dateOfBirth: string;
+  joinDate: string;
+  resignDate: string | null;
+  socsoCategory: 1 | 2;
+  skbbk: boolean;
+  maritalStatus: "single" | "married" | "divorced_widowed";
+  spouseWorking: boolean;
+  children: number;
+  otHoursPerDay: number;
+};
+
+/** What the boss keys in for one employee for one month. Money in sen. */
+export type PayInput = {
+  /** null: same days as everyone else this month */
+  otDays: number | null;
+  /** overtime beyond the usual daily hours, in minutes for the whole month */
+  otMinutes: number;
+  reimbursement: number;
+  deductionLabel: string;
+  deduction: number;
+};
+export const EMPTY_INPUT: PayInput = {
+  otDays: null, otMinutes: 0, reimbursement: 0, deductionLabel: "", deduction: 0,
+};
+
+// How each kind of pay is treated.
+const KINDS = {
+  basic: { epf: true, socso: true, pcb: true },
+  overtime: { epf: false, socso: true, pcb: true },
+  reimbursement: { epf: false, socso: false, pcb: false },
+} as const;
+
+export type Line = { label: string; note?: string; amount: number };
+export type PayResult = {
+  earnings: Line[];
+  deductions: Line[];
+  employer: Line[];
+  gross: number;
+  totalDeductions: number;
+  net: number;
+  employerCost: number;
+  otDays: number;
+  epfWages: number;
+  socsoWages: number;
+  /** Taxable pay and EPF for next month's year-to-date. */
+  taxable: number;
+  epfEmployee: number;
+  epfEmployer: number;
+  socsoEmployee: number;
+  socsoEmployer: number;
+  eisEmployee: number;
+  eisEmployer: number;
+  skbbk: number;
+  pcb: number;
+  warnings: string[];
+  /** Problems that stop the payroll from being finalised. */
+  errors: string[];
+};
+
+// Overtime: basic / 26 days / 7.5 hours x 1.5. The 26 is fixed, whatever the month.
+export const OT_DIVISOR_DAYS = 26;
+export const HOURS_PER_DAY = 7.5;
+export const OT_RATE = 1.5;
+export const USUAL_OT_HOURS_PER_DAY = 1.5;
+const MAX_OT_HOURS = 104; // legal monthly limit
+
+export const overtimePay = (basic: number, hours: number) =>
+  Math.round((basic * hours * OT_RATE) / (OT_DIVISOR_DAYS * HOURS_PER_DAY));
+
+/** Mondays to Saturdays in the month. */
+export function workingDays(monthStart: string) {
+  const [y, m] = monthStart.split("-").map(Number);
+  let n = 0;
+  for (let d = 1; d <= daysInMonth(monthStart); d++) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() !== 0) n++;
+  return n;
+}
+
+export const daysInMonth = (monthStart: string) => {
+  const [y, m] = monthStart.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+};
+export const monthEnd = (monthStart: string) => monthStart.slice(0, 8) + daysInMonth(monthStart);
+
+/** Calendar days employed in the month, counting join and resign dates. */
+export function daysEmployed(monthStart: string, join: string, resign: string | null) {
+  const last = monthEnd(monthStart);
+  const from = join > monthStart ? join : monthStart;
+  const to = resign && resign < last ? resign : last;
+  return from > to ? 0 : Number(to.slice(8)) - Number(from.slice(8)) + 1;
+}
+
+export function ageOn(date: string, dob: string) {
+  return Number(date.slice(0, 4)) - Number(dob.slice(0, 4)) - (date.slice(5) < dob.slice(5) ? 1 : 0);
+}
+
+export function calculate(args: {
+  month: string; // first day, YYYY-MM-01
+  employee: Employee;
+  basic: number | null; // monthly basic in force
+  otDays: number; // days worked with overtime this month, for everyone
+  input: PayInput;
+  ytd?: Ytd;
+}): PayResult {
+  const { month, employee: e, input } = args;
+  const ytd = args.ytd ?? NO_YTD;
+  const year = Number(month.slice(0, 4));
+  const warnings: string[] = [];
+  const errors: string[] = [];
+  const basic = args.basic ?? 0;
+  if (args.basic === null) errors.push("No basic salary is set for this month.");
+
+  const total = daysInMonth(month);
+  const employed = daysEmployed(month, e.joinDate, e.resignDate);
+  const pay: { kind: keyof typeof KINDS; line: Line }[] = [];
+  const add = (kind: keyof typeof KINDS, label: string, amount: number, note?: string) =>
+    amount !== 0 && pay.push({ kind, line: { label, amount, note } });
+
+  add("basic", "Basic salary", Math.round((basic * employed) / total), employed < total ? `${employed} of ${total} days` : undefined);
+
+  // In a part month everyone else's days would be too many, so they must be keyed in.
+  const fullMonth = employed === total;
+  const otDays = input.otDays ?? (fullMonth ? args.otDays : 0);
+  const usualHours = otDays * e.otHoursPerDay;
+  const otHours = usualHours + input.otMinutes / 60;
+  const usualPay = overtimePay(basic, usualHours);
+  add("overtime", "Overtime", usualPay, `${otDays} days x ${e.otHoursPerDay} hours`);
+  // The month's overtime is rounded once, so the extra line is the total less the usual line.
+  add("overtime", "Extra overtime", overtimePay(basic, otHours) - usualPay, `${input.otMinutes} minutes`);
+  if (e.otHoursPerDay > 0) {
+    if (!fullMonth && input.otDays === null) warnings.push("Part month: key in the overtime days. None are included yet.");
+    if (otDays > workingDays(month)) warnings.push(`Overtime is for ${otDays} days, but this month has only ${workingDays(month)} days from Monday to Saturday.`);
+  }
+  if (otHours > MAX_OT_HOURS) warnings.push(`Overtime is above the legal limit of ${MAX_OT_HOURS} hours a month.`);
+  add("reimbursement", "Reimbursement", input.reimbursement);
+
+  const sum = (f: (k: (typeof KINDS)[keyof typeof KINDS]) => boolean) =>
+    pay.filter((p) => f(KINDS[p.kind])).reduce((s, p) => s + p.line.amount, 0);
+
+  const gross = sum(() => true);
+  const epfWages = sum((k) => k.epf);
+  const socsoWages = sum((k) => k.socso);
+  const taxable = sum((k) => k.pcb);
+
+  if (ageOn(monthEnd(month), e.dateOfBirth) >= 60)
+    errors.push("Employee is 60 or above. Different EPF, SOCSO and EIS rules apply, which this system does not calculate.");
+  else if (ageOn(`${year + 1}${monthEnd(month).slice(4)}`, e.dateOfBirth) >= 60)
+    warnings.push("Employee turns 60 within a year. Statutory rules change at 60.");
+  if (basic > 0 && basic < minimumWage(month)) warnings.push("Basic salary is below the minimum wage.");
+
+  const epfAll = epf(epfWages);
+  const s = socso(socsoWages, e.socsoCategory);
+  const ei = eis(socsoWages);
+  const sk = e.skbbk ? skbbk(socsoWages, month) : 0;
+
+  let tax = 0;
+  if (!PCB_YEARS[year]) errors.push(`No PCB table is loaded for ${year}.`);
+  else
+    tax = pcb({
+      year,
+      month: Number(month.slice(5, 7)),
+      category: e.maritalStatus === "single" ? 1 : e.maritalStatus === "married" && !e.spouseWorking ? 2 : 3,
+      children: e.children,
+      ytd,
+      normal: taxable,
+      normalEpf: epfAll.employee,
+    });
+
+  if (tax > 0) warnings.push("PCB is due. Confirm the amount with LHDN's PCB calculator before paying.");
+
+  const deductions: Line[] = [
+    { label: "EPF (KWSP)", amount: epfAll.employee },
+    { label: "SOCSO (PERKESO)", amount: s.employee },
+    ...(e.skbbk ? [{ label: "SKBBK (LINDUNG 24 Jam)", amount: sk }] : []),
+    { label: "EIS (SIP)", amount: ei.employee },
+    { label: "PCB", amount: tax },
+    { label: input.deductionLabel || "Other deduction", amount: input.deduction },
+  ].filter((l, i) => i < (e.skbbk ? 5 : 4) || l.amount !== 0);
+  const employer: Line[] = [
+    { label: "EPF (KWSP)", amount: epfAll.employer },
+    { label: "SOCSO (PERKESO)", amount: s.employer },
+    { label: "EIS (SIP)", amount: ei.employer },
+  ];
+
+  const totalDeductions = deductions.reduce((t, l) => t + l.amount, 0);
+  const net = gross - totalDeductions;
+  if (net < 0) errors.push("Net pay is negative.");
+
+  return {
+    earnings: pay.map((p) => p.line),
+    deductions,
+    employer,
+    gross,
+    totalDeductions,
+    net,
+    employerCost: gross + employer.reduce((t, l) => t + l.amount, 0),
+    otDays,
+    epfWages,
+    socsoWages,
+    taxable,
+    epfEmployee: epfAll.employee,
+    epfEmployer: epfAll.employer,
+    socsoEmployee: s.employee,
+    socsoEmployer: s.employer,
+    eisEmployee: ei.employee,
+    eisEmployer: ei.employer,
+    skbbk: sk,
+    pcb: tax,
+    warnings,
+    errors,
+  };
+}
