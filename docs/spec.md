@@ -63,7 +63,14 @@ The divisor is calculated automatically, displayed, and editable downwards with 
 
 ### 4.2 Entry and multipliers
 
-Work beyond 7.5 hours in a day is OT. The boss keys in the total OT hours per employee per month, by type; there is no clock-in.
+Work beyond 7.5 hours in a day is OT. Staff normally work 9 hours, so each normal day has 1.5 hours of OT.
+
+- Each employee has a **usual OT hours per day** (default 1.5). The run pre-fills normal-day OT as usual OT hours x days worked.
+- The boss keys in days worked if the employee was absent, and can overwrite the total OT hours. There is no clock-in.
+- Check figure: RM2,000 / 26 / 7.5 x 1.5 x 1.5 hours = RM23.08 a day, RM600.00 for 26 days. Your sample was quoted as RM26.08 a day, which instead matches a divisor of 23; **to be confirmed [Q]**.
+- OT stays a separate payslip line from basic salary.
+
+OT types:
 
 | Type | Pay |
 |---|---|
@@ -219,5 +226,5 @@ The official sites could not be opened from the build environment. Figures here 
 
 **Waiting on you:**
 
-1. Your OT calculation, ideally a real past month with the days, hours and amount paid.
+1. Your OT calculation: is the daily OT RM23.08 (divisor 26) or RM26.08 (divisor 23), and what was the month's total OT?
 2. The statutory table files: EPF, SOCSO, EIS, SKBBK and PCB. They will be loaded as the rate data in section 5.
