@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       <main>
         {allowed && UNCHECKED_TABLES.length > 0 && (
-          <div className="notice">{UNCHECKED_TABLES.join(" and ")} amounts are provisional: not yet checked against the official table. EPF, SOCSO and SKBBK are checked.</div>
+          <div className="notice">{UNCHECKED_TABLES.join(" and ")} amounts are provisional: not yet checked against the official table. EPF, SOCSO, SKBBK and EIS are checked.</div>
         )}
         {allowed ? children : <p>This account has no access. Add it to the admins table.</p>}
       </main>

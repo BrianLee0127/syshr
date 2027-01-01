@@ -1,8 +1,8 @@
 // Statutory rates. All money is integer sen.
 //
-// EPF, SOCSO and SKBBK are checked band by band against the official tables in tests/official.
+// EPF, SOCSO, SKBBK and EIS are checked band by band against the official tables in tests/official.
 // Tables still to be checked against an official copy. Payslips stay marked provisional until this is empty.
-export const UNCHECKED_TABLES: string[] = ["EIS", "PCB"];
+export const UNCHECKED_TABLES: string[] = ["PCB"];
 
 const RM = 100;
 

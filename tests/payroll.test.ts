@@ -61,6 +61,18 @@ describe("official tables, every band", () => {
   });
 });
 
+test("official EIS table (Act 800), every band", () => {
+  const all = readFileSync(new URL("./official/eis-act800.csv", import.meta.url), "utf8").trim().split("\n").slice(1).map((l) => l.split(","));
+  expect(all).toHaveLength(65);
+  let from = 1;
+  for (const [top, each] of all) {
+    const to = top === "above" ? 2000000 : Number(top) * 100;
+    const sen = Math.round(Number(each) * 100);
+    for (const w of [from, to]) expect([w, eis(w)]).toEqual([w, { employer: sen, employee: sen }]);
+    from = to + 1;
+  }
+});
+
 describe("PCB", () => {
   const base = { year: 2027, month: 1, category: 1 as const, children: 0, ytd: NO_YTD };
   test("nil at RM2,600", () => expect(pcb({ ...base, normal: 260000, normalEpf: 22000 })).toBe(0));
