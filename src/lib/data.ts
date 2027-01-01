@@ -8,7 +8,7 @@ export type EmployeeRow = {
   epf_no: string; socso_no: string; tax_no: string; socso_category: 1 | 2; skbbk: boolean;
   marital_status: "single" | "married" | "divorced_widowed"; spouse_working: boolean; children: number; ot_hours_per_day: number;
   bank_name: string; bank_account: string; bik: Bik[]; opening_year: number | null;
-  opening_gross: number; opening_epf: number; opening_pcb: number;
+  opening_gross: number; opening_bik: number; opening_epf: number; opening_pcb: number;
   salary_history: { id: string; effective_from: string; amount: number }[];
 };
 export type Run = {
@@ -63,7 +63,7 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
     const e = emps.find((x) => x.id === r.employee_id)!;
     const open = e.opening_year === year;
     const ytd: Ytd = {
-      gross: open ? e.opening_gross : 0, epf: open ? e.opening_epf : 0,
+      gross: open ? e.opening_gross + e.opening_bik : 0, epf: open ? e.opening_epf : 0,
       pcb: open ? e.opening_pcb : 0,
     };
     for (const p of earlier.flatMap((x) => x.payslips)) {

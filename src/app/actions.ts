@@ -93,10 +93,10 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
     if (year && !/^20\d\d$/.test(year)) throw new FormError("Year for earlier pay is not valid.");
     const opening = {
       opening_year: year ? Number(year) : null,
-      opening_gross: money(f, "opening_gross", "Earlier taxable pay"), opening_epf: money(f, "opening_epf", "Earlier EPF"),
+      opening_gross: money(f, "opening_gross", "Earlier taxable pay"), opening_bik: money(f, "opening_bik", "Earlier benefit in kind"), opening_epf: money(f, "opening_epf", "Earlier EPF"),
       opening_pcb: money(f, "opening_pcb", "Earlier PCB"),
     };
-    if (!year && (opening.opening_gross || opening.opening_epf || opening.opening_pcb))
+    if (!year && (opening.opening_gross || opening.opening_bik || opening.opening_epf || opening.opening_pcb))
       throw new FormError("Enter the year for the earlier pay.");
     const amounts = f.getAll("bikAmount");
     const bik = f.getAll("bikFrom").map((from, i) => {

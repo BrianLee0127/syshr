@@ -72,7 +72,9 @@ export function EmployeeFields({ e }: { e?: EmployeeRow }) {
       <div className="grid">
         <label>Year<input name="opening_year" inputMode="numeric" defaultValue={e?.opening_year ?? ""} /></label>
         <label>Taxable pay (RM)<input name="opening_gross" inputMode="decimal" defaultValue={amount(e?.opening_gross)} />
-          <small>Gross pay plus benefit in kind for those months.</small></label>
+          <small>Total gross pay for those months, without benefit in kind.</small></label>
+        <label>Benefit in kind (RM)<input name="opening_bik" inputMode="decimal" defaultValue={amount(e?.opening_bik)} />
+          <small>Total for those months, such as 220.85 x 11 = 2,429.35.</small></label>
         <label>Employee EPF (RM)<input name="opening_epf" inputMode="decimal" defaultValue={amount(e?.opening_epf)} /></label>
         <label>PCB paid (RM)<input name="opening_pcb" inputMode="decimal" defaultValue={amount(e?.opening_pcb)} /></label>
       </div>
