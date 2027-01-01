@@ -78,7 +78,7 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
       date_of_birth: date(f, "date_of_birth", "Date of birth"), nationality: text(f, "nationality"),
       join_date: join, resign_date: resign, epf_no: text(f, "epf_no"), socso_no: text(f, "socso_no"), tax_no: text(f, "tax_no"),
       socso_category: Number(text(f, "socso_category")), skbbk: skbbk === "yes", marital_status: text(f, "marital_status"),
-      spouse_working: text(f, "spouse_working") === "yes", children, usual_ot_hours: hours(f, "usual_ot_hours", "Usual OT hours") ?? 0, bank_name: text(f, "bank_name"), bank_account: text(f, "bank_account"),
+      spouse_working: text(f, "spouse_working") === "yes", children, ot_hours_per_day: hours(f, "ot_hours_per_day", "Usual OT hours a day") ?? 0, bank_name: text(f, "bank_name"), bank_account: text(f, "bank_account"),
       ...opening,
     };
     const s = await db();
@@ -127,11 +127,22 @@ async function syncEmployees(runId: string, m: string) {
   if (add.length) check((await s.from("payslips").insert(add.map((employee_id) => ({ run_id: runId, employee_id })))).error);
   if (drop.length) check((await s.from("payslips").delete().in("id", drop)).error);
 }
+function holidays(f: FormData) {
+  const v = text(f, "public_holidays") || "0";
+  if (!/^\d$/.test(v)) throw new FormError("Public holidays must be a whole number from 0 to 9.");
+  return Number(v);
+}
+export async function savePublicHolidays(runId: string, _: State, f: FormData) {
+  return attempt(async () => {
+    check((await (await db()).from("payroll_runs").update({ public_holidays: holidays(f) }).eq("id", runId).eq("status", "draft")).error);
+    return { ok: "Saved." };
+  });
+}
 export async function createRun(_: State, f: FormData) {
   return attempt(async () => {
     const m = month(f, "month", "Month");
     if (!PCB_YEARS[Number(m.slice(0, 4))]) throw new FormError(`Tax tables are only loaded for ${Object.keys(PCB_YEARS).join(", ")}.`);
-    const { data, error } = await (await db()).from("payroll_runs").insert({ month: m }).select("id").single();
+    const { data, error } = await (await db()).from("payroll_runs").insert({ month: m, public_holidays: holidays(f) }).select("id").single();
     check(error);
     await syncEmployees(data!.id, m);
     return `/payroll/${data!.id}`;

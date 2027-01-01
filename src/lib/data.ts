@@ -6,13 +6,13 @@ export type EmployeeRow = {
   id: string; employee_no: string; full_name: string; ic_no: string; date_of_birth: string;
   nationality: "citizen" | "pr"; join_date: string; resign_date: string | null;
   epf_no: string; socso_no: string; tax_no: string; socso_category: 1 | 2; skbbk: boolean;
-  marital_status: "single" | "married" | "divorced_widowed"; spouse_working: boolean; children: number; usual_ot_hours: number;
+  marital_status: "single" | "married" | "divorced_widowed"; spouse_working: boolean; children: number; ot_hours_per_day: number;
   bank_name: string; bank_account: string; opening_year: number | null;
   opening_gross: number; opening_epf: number; opening_pcb: number;
   salary_history: { id: string; effective_from: string; amount: number }[];
 };
 export type Run = {
-  id: string; month: string; status: "draft" | "finalised"; finalised_at: string | null;
+  id: string; month: string; public_holidays: number; status: "draft" | "finalised"; finalised_at: string | null;
   reopen_log: { at: string; reason: string }[];
 };
 export type Company = { name: string; registration_no: string; address: string };
@@ -77,9 +77,10 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
       employee: {
         dateOfBirth: e.date_of_birth, joinDate: e.join_date, resignDate: e.resign_date,
         socsoCategory: e.socso_category, skbbk: e.skbbk, maritalStatus: e.marital_status,
-        spouseWorking: e.spouse_working, children: e.children, usualOtHours: e.usual_ot_hours,
+        spouseWorking: e.spouse_working, children: e.children, otHoursPerDay: e.ot_hours_per_day,
       },
       basic: salaryOn(e, monthEnd(run.month)),
+      publicHolidays: run.public_holidays,
       input,
       ytd,
     });

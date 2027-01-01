@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteRun, finaliseRun, reopenRun, updateEmployeeList } from "../../../actions";
+import { deleteRun, finaliseRun, reopenRun, savePublicHolidays, updateEmployeeList } from "../../../actions";
 import { Form } from "../../../form";
 import { loadRun } from "@/lib/data";
 import { monthName, rm } from "@/lib/format";
-import type { PayResult } from "@/lib/payroll/engine";
+import { OT_DIVISOR_DAYS, type PayResult } from "@/lib/payroll/engine";
 
 const COLS: [string, (r: PayResult) => number][] = [
   ["OT hours", (r) => r.otHours * 100], ["Gross", (r) => r.gross], ["EPF", (r) => r.epfEmployee], ["SOCSO", (r) => r.socsoEmployee], ["SKBBK", (r) => r.skbbk],
@@ -37,6 +37,14 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       {notes.map((n) => <div key={n} className="notice">{n}</div>)}
       {slips.flatMap((s) => s.result.errors.map((m) => <div key={s.id + m} className="notice bad">{s.who.full_name}: {m}</div>))}
       {slips.flatMap((s) => s.result.warnings.map((m) => <div key={s.id + m} className="notice">{s.who.full_name}: {m}</div>))}
+      <div className="card">
+        {draft ? (
+          <Form action={savePublicHolidays.bind(null, id)} submit="Save" className="row">
+            <label>Public holidays not worked<input key={run.public_holidays} type="number" min={0} max={9} name="public_holidays" defaultValue={run.public_holidays} required /><small>Count Monday to Saturday only.</small></label>
+          </Form>
+        ) : <p>Public holidays not worked: {run.public_holidays}</p>}
+        <span className="soft">Usual overtime is for {OT_DIVISOR_DAYS - run.public_holidays} days ({OT_DIVISOR_DAYS} less public holidays).</span>
+      </div>
       <div className="card scroll">
         <table>
           <thead><tr><th>Employee</th>{COLS.map(([l]) => <th key={l} className="num">{l}</th>)}</tr></thead>

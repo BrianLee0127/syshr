@@ -5,10 +5,10 @@ import { eis, epf, skbbk, socso } from "@/lib/payroll/tables";
 
 const emp: Employee = {
   dateOfBirth: "1996-05-10", joinDate: "2024-01-01", resignDate: null, socsoCategory: 1,
-  skbbk: true, maritalStatus: "single", spouseWorking: false, children: 0, usualOtHours: 0,
+  skbbk: true, maritalStatus: "single", spouseWorking: false, children: 0, otHoursPerDay: 0,
 };
 const run = (o: Partial<Parameters<typeof calculate>[0]> = {}) =>
-  calculate({ month: "2027-01-01", employee: emp, basic: 200000, input: EMPTY_INPUT, ...o });
+  calculate({ month: "2027-01-01", employee: emp, basic: 200000, publicHolidays: 0, input: EMPTY_INPUT, ...o });
 
 describe("contribution tables match published amounts", () => {
   test.each([
@@ -63,7 +63,7 @@ describe("PCB", () => {
 });
 
 describe("overtime", () => {
-  const ot = { ...emp, usualOtHours: 39 };
+  const ot = { ...emp, otHoursPerDay: 1.5 };
   test("RM2,000 basic: RM23.08 a day, RM600 for 26 days", () => {
     expect(overtimePay(200000, 1.5)).toBe(2308);
     expect(overtimePay(200000, 39)).toBe(60000);
@@ -74,6 +74,10 @@ describe("overtime", () => {
     expect([r.epfEmployee, r.socsoEmployee, r.skbbk, r.eisEmployee, r.pcb]).toEqual([22000, 1275, 1915, 510, 0]);
     expect([r.net, r.employerCost]).toEqual([234300, 290975]);
     expect(r.warnings).toEqual([]);
+  });
+  test("one public holiday: 25 days", () => {
+    const r = run({ employee: ot, publicHolidays: 1 });
+    expect([r.otHours, r.gross]).toEqual([37.5, 257692]);
   });
   test("keyed-in hours replace the usual hours, including zero", () => {
     expect(run({ employee: ot, input: { ...EMPTY_INPUT, otHours: 37.5 } }).gross).toBe(257692);

@@ -10,12 +10,12 @@ export type Employee = {
   maritalStatus: "single" | "married" | "divorced_widowed";
   spouseWorking: boolean;
   children: number;
-  usualOtHours: number; // a month
+  otHoursPerDay: number;
 };
 
 /** What the boss keys in for one employee for one month. Money in sen. */
 export type PayInput = {
-  /** null: use the employee's usual hours */
+  /** null: usual hours a day x (26 - public holidays) */
   otHours: number | null;
   reimbursement: number;
   deductionLabel: string;
@@ -63,7 +63,7 @@ export type PayResult = {
 export const OT_DIVISOR_DAYS = 26;
 export const HOURS_PER_DAY = 7.5;
 export const OT_RATE = 1.5;
-export const USUAL_OT_HOURS = 39; // 1.5 hours x 26 days
+export const USUAL_OT_HOURS_PER_DAY = 1.5;
 const MAX_OT_HOURS = 104; // legal monthly limit
 
 export const overtimePay = (basic: number, hours: number) =>
@@ -99,6 +99,7 @@ export function calculate(args: {
   month: string; // first day, YYYY-MM-01
   employee: Employee;
   basic: number | null; // monthly basic in force
+  publicHolidays: number; // days not worked this month
   input: PayInput;
   ytd?: Ytd;
 }): PayResult {
@@ -120,12 +121,12 @@ export function calculate(args: {
 
   // In a part month the usual hours would be too many, so they must be keyed in.
   const fullMonth = employed === total;
-  const otHours = input.otHours ?? (fullMonth ? e.usualOtHours : 0);
+  const otHours = input.otHours ?? (fullMonth ? e.otHoursPerDay * (OT_DIVISOR_DAYS - args.publicHolidays) : 0);
   add("overtime", "Overtime", overtimePay(basic, otHours), `${otHours} hours x ${OT_RATE}`);
-  if (input.otHours === null && e.usualOtHours > 0) {
+  if (input.otHours === null && e.otHoursPerDay > 0) {
     if (!fullMonth) warnings.push("Part month: key in the overtime hours. None are included yet.");
     else if (workingDays(month) > OT_DIVISOR_DAYS)
-      warnings.push(`This month has ${workingDays(month)} days from Monday to Saturday. If staff worked all of them, increase the overtime hours.`);
+      warnings.push(`This month has ${workingDays(month)} days from Monday to Saturday. If staff worked all of them except public holidays, increase the overtime hours.`);
   }
   if (otHours > MAX_OT_HOURS) warnings.push(`Overtime is above the legal limit of ${MAX_OT_HOURS} hours a month.`);
   add("reimbursement", "Reimbursement", input.reimbursement);

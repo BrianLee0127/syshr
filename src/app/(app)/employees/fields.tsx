@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { EmployeeRow } from "@/lib/data";
-import { USUAL_OT_HOURS } from "@/lib/payroll/engine";
+import { USUAL_OT_HOURS_PER_DAY } from "@/lib/payroll/engine";
 
 const amount = (sen?: number) => (sen ? (sen / 100).toFixed(2) : "");
 
@@ -32,8 +32,8 @@ export function EmployeeFields({ e }: { e?: EmployeeRow }) {
         <label>Join date<input type="date" name="join_date" defaultValue={e?.join_date} required /></label>
         {e ? <label>Resign date<input type="date" name="resign_date" defaultValue={e.resign_date ?? ""} /></label>
           : <label>Basic salary (RM a month)<input name="basic" inputMode="decimal" required /></label>}
-        <label>Usual OT hours a month<input name="usual_ot_hours" inputMode="decimal" defaultValue={e?.usual_ot_hours ?? USUAL_OT_HOURS} />
-          <small>1.5 hours x 26 days = 39. Use 0 for no OT.</small></label>
+        <label>Usual OT hours a day<input name="ot_hours_per_day" inputMode="decimal" defaultValue={e?.ot_hours_per_day ?? USUAL_OT_HOURS_PER_DAY} />
+          <small>Multiplied by 26 days less public holidays. Use 0 for no OT.</small></label>
       </div>
       <h2>Statutory</h2>
       <div className="grid">

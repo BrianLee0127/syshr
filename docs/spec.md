@@ -18,7 +18,7 @@ Where the build differs from the sections below:
 
 - Statutory rates live in `src/lib/payroll/tables.ts` with effective dates, not in database tables. The amounts are provisional; the app shows a warning until they are checked.
 - Payslips are printed or saved as PDF from the browser. The summary is a CSV file that Excel opens.
-- The 26 days and 7.5 hours are fixed in the calculation, not set per employee. There is no public holiday list, because holidays do not change the formula.
+- The 26 days and 7.5 hours are fixed in the calculation. Public holidays are a number per month, not a dated list.
 - **Removed at your request:** allowances, bonus, unpaid leave, zakat and CP38. Ignore them where the sections below mention them.
 - TP1 reliefs are not built. SKBBK has a yes/no setting without a date; finalised months keep the setting used at the time.
 - A month's pay can still include a reimbursement and one other deduction. If LHDN ever sends a CP38 letter (overdue tax to deduct), enter it there and name it CP38.
@@ -46,19 +46,21 @@ Employees are deactivated, never deleted, once they have a payslip.
 
 ## 3. Public holidays
 
-Not in the system. Basic salary and the overtime formula are the same whatever holidays fall in the month. Staff do not work on public holidays.
+Each payroll month has one number: public holidays not worked, counting Monday to Saturday only. Basic salary is not reduced. Each holiday takes one day off the usual overtime.
 
 ## 4. Overtime
 
 ```
-overtime = basic / 26 days / 7.5 hours x 1.5 x overtime hours
+overtime = basic / 26 / 7.5 hours x 1.5 x overtime hours
+usual overtime hours = OT hours a day x (26 - public holidays)
 ```
 
-- **26 is fixed** every month. This is the Employment Act minimum rate **[V]**.
-- Staff work 9 hours, so usual overtime is 1.5 hours a day x 26 days = **39 hours a month**. At RM2,000 basic: RM23.08 a day, RM600.00 a month.
-- Each employee has a usual number of OT hours (39 by default). A payroll starts with it, and the boss changes it if someone was absent or worked longer.
+- **Dividing by 26 is fixed** every month. This is the Employment Act minimum rate **[V]**.
+- Staff work 9 hours, so usual overtime is 1.5 hours a day. At RM2,000 basic that is RM23.08 a day: RM600.00 for 26 days, RM576.92 with one public holiday.
+- Rounding is done once, on the month's total. Multiplying the rounded RM23.08 by 26 would give RM600.08 and push gross pay over RM2,600 into the next SOCSO, EIS and SKBBK band.
+- OT hours a day is set per employee (1.5 by default). The boss can key in the month's actual hours if someone was absent or worked longer.
 - In the month someone joins or leaves, the hours must be keyed in.
-- The system warns when a month has 27 days from Monday to Saturday (July 2027, for example), because staff who work all 27 are owed 40.5 hours, and when overtime is above 104 hours **[V]**.
+- The system warns when a month has 27 days from Monday to Saturday (July 2027, for example), because staff are owed overtime for every day worked, and when overtime is above 104 hours **[V]**.
 - Work on a Sunday or public holiday is paid at higher rates and is not supported.
 
 ## 5. Statutory calculations
