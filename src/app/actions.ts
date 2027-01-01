@@ -37,7 +37,9 @@ function check(error: { code?: string; message: string } | null) {
 
 export async function login(_: State, f: FormData): Promise<State> {
   const { error } = await (await db()).auth.signInWithPassword({ email: text(f, "email"), password: String(f.get("password") ?? "") });
-  if (error) return { error: "Email or password is wrong." };
+  if (error?.code === "invalid_credentials") return { error: "Email or password is wrong." };
+  if (error?.status === 429) return { error: "Too many attempts. Wait a few minutes and try again." };
+  if (error) return { error: "Cannot reach the database. If it has not been used for a while, it may be paused: open Supabase and resume the syshr project." };
   redirect("/");
 }
 export async function logout() {
