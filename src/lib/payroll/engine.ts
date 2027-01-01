@@ -79,11 +79,8 @@ export const overtimePay = (basic: number, hours: number) =>
 
 /** Overtime pay for one hour, in sen, not rounded. */
 const overtimeRate = (basic: number) => (basic * OT_RATE) / (OT_DIVISOR_DAYS * HOURS_PER_DAY);
-/** A rate in RM with enough decimals that rate x quantity gives the amount paid. */
-function rate(sen: number, quantity: number, amount: number) {
-  const tries = [2, 3, 4, 5, 6].map((d) => (sen / 100).toFixed(d));
-  return tries.find((r) => Math.round(+(Number(r) * quantity * 100).toFixed(4)) === amount) ?? tries[2];
-}
+/** A rate in RM for showing only. Pay is worked out from the rate before rounding. */
+const rate = (sen: number) => (sen / 100).toFixed(2);
 
 /** Mondays to Saturdays in the month. */
 export function workingDays(monthStart: string) {
@@ -142,10 +139,10 @@ export function calculate(args: {
   const otHours = usualHours + input.otMinutes / 60;
   const usualPay = overtimePay(basic, usualHours);
   const end = clock(WORK_ENDS + e.otHoursPerDay * 60);
-  add("usualOt", `Being Overtime: (${clock(WORK_ENDS)}-${end})`, usualPay, `${otDays} days x RM${rate(overtimeRate(basic), usualHours, usualPay)} x ${e.otHoursPerDay} hours`);
+  add("usualOt", `Being Overtime: (${clock(WORK_ENDS)}-${end})`, usualPay, `${otDays} days x RM${rate(overtimeRate(basic))} x ${e.otHoursPerDay} hours`);
   // The month's overtime is rounded once, so the extra line is the total less the usual line.
   const extraPay = overtimePay(basic, otHours) - usualPay;
-  add("extraOt", `Overtime: after ${end}`, extraPay, `${input.otMinutes} min x RM${rate(overtimeRate(basic) / 60, input.otMinutes, extraPay)}`);
+  add("extraOt", `Overtime: after ${end}`, extraPay, `${input.otMinutes} min x RM${rate(overtimeRate(basic) / 60)}`);
   if (e.otHoursPerDay > 0) {
     if (!fullMonth && input.otDays === null) warnings.push("Part month: key in the overtime days. None are included yet.");
     if (otDays > workingDays(month)) warnings.push(`Overtime is for ${otDays} days, but this month has only ${workingDays(month)} days from Monday to Saturday.`);

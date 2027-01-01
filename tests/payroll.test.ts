@@ -164,16 +164,12 @@ describe("workings shown to the boss", () => {
       near(t.socso[0], basic, r.socsoEmployee, 30); near(t.socso[1], basic, r.socsoEmployer, 92); near(t.eis, basic, r.eisEmployee, 15); near(t.skbbk, basic, r.skbbk, 42);
     }
     const r = run({ employee: ot, input: { ...EMPTY_INPUT, otMinutes: 45 } });
-    expect(r.steps!.pay).toEqual(["", "26 days x RM15.3846 x 1.5 hours", "45 min x RM0.2564"]);
+    expect(r.steps!.pay).toEqual(["", "26 days x RM15.38 x 1.5 hours", "45 min x RM0.26"]);
     expect(r.steps!.pcb).toBe("No tax at this pay");
   });
-  test("the overtime working multiplies to the amount paid", () => {
-    for (let basic = 170000; basic <= 600000; basic += 7300) for (const otMinutes of [7, 45, 197, 1000]) {
-      const r = run({ basic, employee: ot, input: { ...EMPTY_INPUT, otMinutes } });
-      const product = (note: string) => Math.round(+(note.match(/[\d.]+/g)!.map(Number).reduce((a, b) => a * b) * 100).toFixed(4));
-      expect(product(r.earnings[1].note!)).toBe(r.earnings[1].amount);
-      expect(Math.abs(product(r.earnings[2].note!) - r.earnings[2].amount)).toBeLessThanOrEqual(1); // all overtime is rounded once
-    }
+  test("rounding the shown rate does not change the pay", () => {
+    const r = run({ employee: ot, input: { ...EMPTY_INPUT, otMinutes: 45 } });
+    expect(r.earnings.map((l) => l.amount)).toEqual([200000, 60000, 1154]);
   });
   test("PCB working adds up", () => {
     const t = pcbWork({ year: 2027, month: 1, category: 1, children: 0, ytd: { gross: 0, epf: 0, pcb: 0 }, normal: 600000, normalEpf: 66000 });
