@@ -1,0 +1,66 @@
+"use client";
+import { useState } from "react";
+import type { EmployeeRow } from "@/lib/data";
+
+const amount = (sen?: number) => (sen ? (sen / 100).toFixed(2) : "");
+
+/** Birth date from the first six IC digits; the century is the latest one that is not in the future. */
+function dobFromIc(ic: string) {
+  const d = ic.replace(/\D/g, "");
+  if (d.length < 6) return "";
+  const now = new Date().toISOString().slice(0, 10);
+  for (const c of ["20", "19"]) {
+    const v = `${c}${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4, 6)}`;
+    const t = new Date(v + "T00:00:00Z");
+    if (!isNaN(+t) && t.toISOString().slice(0, 10) === v && v <= now) return v;
+  }
+  return "";
+}
+
+export function EmployeeFields({ e }: { e?: EmployeeRow }) {
+  const [dob, setDob] = useState(e?.date_of_birth ?? "");
+  return (
+    <>
+      <h2>Details</h2>
+      <div className="grid">
+        <label>Employee no.<input name="employee_no" defaultValue={e?.employee_no} required /></label>
+        <label>Full name (as in IC)<input name="full_name" defaultValue={e?.full_name} required /></label>
+        <label>IC no.<input name="ic_no" inputMode="numeric" defaultValue={e?.ic_no} required onChange={(x) => { const d = dobFromIc(x.target.value); if (d) setDob(d); }} /></label>
+        <label>Date of birth<input type="date" name="date_of_birth" value={dob} onChange={(x) => setDob(x.target.value)} required /></label>
+        <label>Nationality<select name="nationality" defaultValue={e?.nationality ?? "citizen"}><option value="citizen">Malaysian</option><option value="pr">Permanent resident</option></select></label>
+        <label>Join date<input type="date" name="join_date" defaultValue={e?.join_date} required /></label>
+        {e ? <label>Resign date<input type="date" name="resign_date" defaultValue={e.resign_date ?? ""} /></label>
+          : <label>Basic salary (RM a month)<input name="basic" inputMode="decimal" required /></label>}
+      </div>
+      <h2>Statutory</h2>
+      <div className="grid">
+        <label>SKBBK (LINDUNG 24 Jam)
+          <select name="skbbk" defaultValue={e ? (e.skbbk ? "yes" : "no") : ""} required>
+            <option value="" disabled>Choose</option><option value="yes">Yes, deduct</option><option value="no">No, opted out</option>
+          </select>
+          <small>If no, keep the signed release form.</small></label>
+        <label>SOCSO category<select name="socso_category" defaultValue={e?.socso_category ?? 1}><option value="1">1: normal, under 60</option><option value="2">2: employer share only</option></select></label>
+        <label>EPF (KWSP) no.<input name="epf_no" defaultValue={e?.epf_no} /></label>
+        <label>SOCSO no.<input name="socso_no" defaultValue={e?.socso_no} /></label>
+        <label>Income tax no.<input name="tax_no" defaultValue={e?.tax_no} /></label>
+        <label>Marital status<select name="marital_status" defaultValue={e?.marital_status ?? "single"}><option value="single">Single</option><option value="married">Married</option><option value="divorced_widowed">Divorced or widowed</option></select></label>
+        <label>Spouse working?<select name="spouse_working" defaultValue={e?.spouse_working ? "yes" : "no"}><option value="no">No, or not married</option><option value="yes">Yes</option></select></label>
+        <label>Children claimed for tax<input type="number" min={0} max={30} name="children" defaultValue={e?.children ?? 0} /></label>
+      </div>
+      <h2>Bank</h2>
+      <div className="grid">
+        <label>Bank<input name="bank_name" defaultValue={e?.bank_name} /></label>
+        <label>Account no.<input name="bank_account" defaultValue={e?.bank_account} /></label>
+      </div>
+      <h2>Earlier pay this year, not run in this system</h2>
+      <p className="soft">For a new joiner, or if you start using this system mid-year. Needed for PCB. Otherwise leave blank.</p>
+      <div className="grid">
+        <label>Year<input name="opening_year" inputMode="numeric" defaultValue={e?.opening_year ?? ""} /></label>
+        <label>Taxable pay (RM)<input name="opening_gross" inputMode="decimal" defaultValue={amount(e?.opening_gross)} /></label>
+        <label>Employee EPF (RM)<input name="opening_epf" inputMode="decimal" defaultValue={amount(e?.opening_epf)} /></label>
+        <label>PCB paid (RM)<input name="opening_pcb" inputMode="decimal" defaultValue={amount(e?.opening_pcb)} /></label>
+        <label>Zakat paid (RM)<input name="opening_zakat" inputMode="decimal" defaultValue={amount(e?.opening_zakat)} /></label>
+      </div>
+    </>
+  );
+}

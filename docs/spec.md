@@ -10,6 +10,19 @@ A small Malaysian payroll system with two modules, used only by the boss to calc
 
 **Out of version 1:** foreign workers and staff aged 60+, leave records, attendance/clock-in, claims, recruitment, employee self-service, multiple companies, portal upload files and direct submission.
 
+### Build status
+
+Built: employees, payroll run, EPF, SOCSO, SKBBK, EIS, PCB, payslips, summary. **Not built yet, at your request: overtime, and the public holiday list, which only affects overtime.**
+
+Where the build differs from the sections below:
+
+- Statutory rates live in `src/lib/payroll/tables.ts` with effective dates, not in database tables. The amounts are provisional; the app shows a warning until they are checked.
+- Payslips are printed or saved as PDF from the browser. The summary is a CSV file that Excel opens.
+- Work days and hours per day will be added with overtime.
+- Allowances count for EPF, SOCSO, EIS, SKBBK and PCB. Individual settings per allowance are not built.
+- TP1 reliefs are not built. SKBBK has a yes/no setting without a date; finalised months keep the setting used at the time.
+- Unpaid leave is deducted at basic / calendar days in the month.
+
 ## 2. Employee module
 
 | Field | Required | Why it is needed |

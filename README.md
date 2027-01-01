@@ -1,1 +1,34 @@
 # syshr
+
+Simple Malaysian payroll: employees, monthly payroll, statutory contributions (EPF, SOCSO, SKBBK, EIS, PCB) and payslips. See [the spec](docs/spec.md).
+
+**Not ready for real pay yet.** Statutory amounts are provisional until checked against the official tables, and overtime is not built.
+
+## Run on your computer
+
+Needs Node 22 and Docker.
+
+```
+npm install
+npx supabase start          # prints the local URL and publishable key
+cp .env.example .env.local  # fill in those two values
+npm run dev                 # http://localhost:3000
+```
+
+## Create the login
+
+Sign-up is off. In Supabase, add a user under Authentication, then run this in the SQL editor:
+
+```sql
+insert into admins select id from auth.users where email = 'boss@example.com';
+```
+
+On a hosted project also turn off "Allow new users to sign up". A user who is not in `admins` cannot see or change anything.
+
+## Where things are
+
+- `src/lib/payroll/tables.ts`: statutory rates. Update these when rates change. PCB needs a new entry each year.
+- `src/lib/payroll/engine.ts`: payslip calculation. `pcb.ts`: the LHDN formula.
+- `supabase/migrations`: database and access rules.
+
+Checks: `npm test`, `npm run typecheck`, `npm run build`.

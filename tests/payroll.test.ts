@@ -1,0 +1,103 @@
+import { describe, expect, test } from "vitest";
+import { EMPTY_INPUT, calculate, daysEmployed, type Employee } from "@/lib/payroll/engine";
+import { NO_YTD, pcb } from "@/lib/payroll/pcb";
+import { eis, epf, skbbk, socso } from "@/lib/payroll/tables";
+
+const emp: Employee = {
+  dateOfBirth: "1996-05-10", joinDate: "2024-01-01", resignDate: null, socsoCategory: 1,
+  skbbk: true, maritalStatus: "single", spouseWorking: false, children: 0,
+};
+const run = (o: Partial<Parameters<typeof calculate>[0]> = {}) =>
+  calculate({ month: "2027-01-01", employee: emp, basic: 200000, allowances: [], input: EMPTY_INPUT, ...o });
+
+describe("contribution tables match published amounts", () => {
+  test.each([
+    // wages, SOCSO employer, SOCSO employee, category 2, SKBBK, EIS
+    [205000, 3585, 1025, 2560, 1535, 410],
+    [255000, 4465, 1275, 3190, 1915, 510],
+    [600000, 10415, 2975, 7440, 4465, 1190],
+    [900000, 10415, 2975, 7440, 4465, 1190], // above the ceiling
+  ])("PERKESO on %i sen", (w, er, ee, cat2, sk, e) => {
+    expect(socso(w, 1)).toEqual({ employer: er, employee: ee });
+    expect(socso(w, 2)).toEqual({ employer: cat2, employee: 0 });
+    expect(skbbk(w, "2027-01-01")).toBe(sk);
+    expect(eis(w)).toEqual({ employer: e, employee: e });
+  });
+  test("PERKESO band edges", () => {
+    expect(socso(200000, 1).employee).toBe(975);
+    expect(socso(200001, 1).employee).toBe(1025);
+  });
+  test("EPF bands", () => {
+    expect(epf(198001)).toEqual({ employer: 26000, employee: 22000 });
+    expect(epf(200000)).toEqual({ employer: 26000, employee: 22000 });
+    expect(epf(200001)).toEqual({ employer: 26300, employee: 22300 }); // RM2,020 band, rounded up
+    expect(epf(500000).employer).toBe(65000);
+    expect(epf(500001)).toEqual({ employer: 61200, employee: 56100 });
+    expect(epf(600000, 500000).employer).toBe(78000); // bonus keeps 13%
+  });
+});
+
+describe("PCB", () => {
+  const base = { year: 2027, month: 1, category: 1 as const, children: 0, ytd: NO_YTD, additional: 0, additionalEpf: 0, zakat: 0 };
+  test("nil at RM2,600", () => expect(pcb({ ...base, normal: 260000, normalEpf: 22000 })).toBe(0));
+  test("RM10 threshold", () => {
+    // RM3,915 x 12 - 2,640 - 12,000 = 32,340; tax 120.20 a year = 10.01 a month
+    expect(pcb({ ...base, normal: 391500, normalEpf: 22000 })).toBe(1005);
+    expect(pcb({ ...base, normal: 391000, normalEpf: 22000 })).toBe(0);
+  });
+  test("RM5,000 with EPF capped at RM4,000", () => {
+    // 60,000 - 4,000 - 12,000 = 44,000; 600 + 6% x 9,000 = 1,140; / 12 = 95
+    expect(pcb({ ...base, normal: 500000, normalEpf: 55000 })).toBe(9500);
+  });
+  test("non-working spouse and children", () => {
+    // 44,000 - 4,000 - 4,000 = 36,000; 600 + 60 = 660; / 12 = 55
+    expect(pcb({ ...base, category: 2, children: 2, normal: 500000, normalEpf: 55000 })).toBe(5500);
+  });
+  test("bonus is charged in full this month", () => {
+    // P with bonus 54,000: 1,500 + 11% x 4,000 = 1,940; less 1,140 = 800; plus 95
+    expect(pcb({ ...base, normal: 500000, normalEpf: 55000, additional: 1000000, additionalEpf: 110000 })).toBe(89500);
+  });
+  test("steady pay collects exactly the year's tax", () => {
+    const ytd = { ...NO_YTD };
+    for (let month = 1; month <= 12; month++) {
+      const p = pcb({ ...base, month, ytd, normal: 500000, normalEpf: 55000 });
+      ytd.gross += 500000; ytd.epf += 55000; ytd.pcb += p;
+    }
+    expect(ytd.pcb).toBe(114000);
+  });
+  test("zakat reduces PCB", () => expect(pcb({ ...base, normal: 500000, normalEpf: 55000, zakat: 5000 })).toBe(4500));
+});
+
+describe("payslip", () => {
+  test("RM2,000 basic", () => {
+    const r = run();
+    // band RM1,900.01-2,000
+    expect([r.epfEmployee, r.socsoEmployee, r.skbbk, r.eisEmployee, r.pcb]).toEqual([22000, 975, 1465, 390, 0]);
+    expect(r.net).toBe(200000 - 22000 - 975 - 1465 - 390);
+    expect(r.errors).toEqual([]);
+  });
+  test("SKBBK off removes only that line", () => {
+    const r = run({ employee: { ...emp, skbbk: false } });
+    expect(r.net).toBe(run().net + 1465);
+    expect(r.deductions.some((d) => d.label.startsWith("SKBBK"))).toBe(false);
+  });
+  test("part month and unpaid leave use calendar days", () => {
+    expect(daysEmployed("2027-01-01", "2027-01-16", null)).toBe(16);
+    expect(daysEmployed("2027-01-01", "2020-01-01", "2027-01-10")).toBe(10);
+    expect(run({ employee: { ...emp, joinDate: "2027-01-16" } }).gross).toBe(103226);
+    expect(run({ input: { ...EMPTY_INPUT, unpaidDays: 1 } }).gross).toBe(200000 - 6452);
+  });
+  test("bonus: EPF yes, SOCSO no; reimbursement: neither", () => {
+    const r = run({ input: { ...EMPTY_INPUT, bonus: 100000, reimbursement: 5000 } });
+    expect([r.gross, r.epfWages, r.socsoWages, r.taxable]).toEqual([305000, 300000, 200000, 300000]);
+  });
+  test("blocks and warnings", () => {
+    expect(run({ employee: { ...emp, dateOfBirth: "1967-01-31" } }).errors).toHaveLength(1);
+    expect(run({ employee: { ...emp, dateOfBirth: "1967-02-01" } }).warnings).toHaveLength(1);
+    expect(run({ basic: null }).errors).toHaveLength(1);
+    expect(run({ month: "2028-01-01" }).errors).toHaveLength(1);
+    expect(run({ basic: 190000 }).warnings).toEqual([]);
+    expect(run({ basic: 190000, month: "2027-06-01" }).warnings).toHaveLength(1);
+    expect(run({ input: { ...EMPTY_INPUT, deduction: 300000 } }).errors).toHaveLength(1);
+  });
+});
