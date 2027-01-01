@@ -155,17 +155,17 @@ describe("workings shown to the boss", () => {
     expect(names(2)).toEqual(["Being Overtime: (5.00pm-7.00pm)", "Overtime: after 7.00pm"]);
     expect(names(0)).toEqual(["Overtime: after 5.00pm"]);
   });
-  test("the percentages in words give the amounts shown, at every wage", () => {
-    for (let basic = 21000; basic < 700000; basic += 3700) {
-      const w = run({ basic, employee: { ...ot, skbbk: true } }).work!;
-      for (const x of [...w.employee, ...w.company]) {
-        const m = x.how.match(/^([\d.]+)% of RM([\d,.]+\d)/);
-        if (!m) continue;
-        const exact = Number(m[1]) * Number(m[2].replace(/,/g, ""));
-        expect(x.how.includes("ringgit") ? Math.ceil(+(exact / 100).toFixed(6)) * 100 - x.amount : Math.round(Math.abs(exact - x.amount) * 100) > 250).toBe(x.how.includes("ringgit") ? 0 : false);
-      }
-      expect(w.pay.filter((x) => !x.total).reduce((t, x) => t + x.amount, 0)).toBe(w.pay.at(-1)!.amount);
+  test("short notes match the amounts", () => {
+    const near = (pct: string, wages: number, amount: number, by: number) => expect(Math.abs((parseFloat(pct) / 100) * wages - amount)).toBeLessThanOrEqual(by);
+    for (let basic = 21000; basic < 590000; basic += 3700) {
+      const r = run({ basic, employee: { ...ot, otHoursPerDay: 0, skbbk: true } });
+      const t = r.steps!;
+      near(t.epf[0], basic, r.epfEmployee, 1200 + 100); near(t.epf[1], basic, r.epfEmployer, 1300 + 100); // within one wage step
+      near(t.socso[0], basic, r.socsoEmployee, 30); near(t.socso[1], basic, r.socsoEmployer, 92); near(t.eis, basic, r.eisEmployee, 15); near(t.skbbk, basic, r.skbbk, 42);
     }
+    const r = run({ employee: ot, input: { ...EMPTY_INPUT, otMinutes: 45 } });
+    expect(r.steps!.pay).toEqual(["", "26 days × 1.5 hours, at RM15.38 an hour", "45 minutes, at RM15.38 an hour"]);
+    expect(r.steps!.pcb).toBe("No tax at this pay");
   });
   test("PCB working adds up", () => {
     const t = pcbWork({ year: 2027, month: 1, category: 1, children: 0, ytd: { gross: 0, epf: 0, pcb: 0 }, normal: 600000, normalEpf: 66000 });

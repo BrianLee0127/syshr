@@ -29,7 +29,7 @@ export default async function SlipPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <Link className="back" href={`/payroll/${id}`}><Icon name="back" />Back to {monthName(data.run.month)}</Link>
-      <h1>{slip.who.full_name}</h1>
+      <div className="between"><h1>{slip.who.full_name}</h1><div className="actions"><Link className="button" href={`/print/${id}?only=${slipId}`}>View payslip</Link></div></div>
       {r.errors.map((m) => <div key={m} className="notice bad">{m}</div>)}
       {r.warnings.map((m) => <div key={m} className="notice">{m}</div>)}
       <div className="cols">
