@@ -34,9 +34,12 @@ function check(error: { code?: string; message: string } | null) {
   throw new Error(error.message);
 }
 
+/** Supabase signs in by email, so a username is stored as an address that can never receive mail. */
+const loginEmail = (name: string) => (name.includes("@") ? name : `${name.toLowerCase()}@sys-payroll.invalid`);
+
 export async function login(_: State, f: FormData): Promise<State> {
-  const { error } = await (await db()).auth.signInWithPassword({ email: text(f, "email"), password: String(f.get("password") ?? "") });
-  if (error?.code === "invalid_credentials") return { error: "Email or password is wrong." };
+  const { error } = await (await db()).auth.signInWithPassword({ email: loginEmail(text(f, "username")), password: String(f.get("password") ?? "") });
+  if (error?.code === "invalid_credentials") return { error: "Username or password is wrong." };
   if (error?.status === 429) return { error: "Too many attempts. Wait a few minutes and try again." };
   if (error) return { error: "Cannot reach the database. If it has not been used for a while, it may be paused: open Supabase and resume the syshr project." };
   redirect("/");

@@ -15,8 +15,8 @@ export default function Login() {
           <p>Sign in to SYS payroll</p>
           <Form action={login} submit="Sign in">
             <div className="field">
-              <label htmlFor="email">Email</label>
-              <div className="box with-icon"><Icon name="mail" /><input id="email" name="email" type="email" autoComplete="username" required /></div>
+              <label htmlFor="username">Username</label>
+              <div className="box with-icon"><Icon name="user" /><input id="username" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required /></div>
             </div>
             <PasswordInput name="password" label="Password" autoComplete="current-password" icon />
           </Form>
