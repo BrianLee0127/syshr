@@ -15,7 +15,8 @@ export default async function Settings() {
         <Form action={saveCompany} submit="Save">
           <div className="grid">
             <label>Company name<input name="name" defaultValue={c.name} required /></label>
-            <label>Registration no.<input name="registration_no" defaultValue={c.registration_no} /></label>
+            <label>New registration no.<input name="registration_no" defaultValue={c.registration_no} /><small>12 digits, for example 202001012345.</small></label>
+            <label>Old registration no.<input name="old_registration_no" defaultValue={c.old_registration_no} /><small>For example 1234567-A.</small></label>
             <label>Address<textarea name="address" rows={3} defaultValue={c.address} /></label>
           </div>
         </Form>

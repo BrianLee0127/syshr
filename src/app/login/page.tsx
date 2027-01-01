@@ -9,10 +9,10 @@ export default function Login() {
     <div className="signin">
       <div className="signin-panel">
         <Leaves />
-        <div className="signin-brand"><Logo /><p>Payroll and payslips</p></div>
+        <div className="signin-brand"><Logo /><p>Salary and payslips</p></div>
         <div className="signin-card">
           <h1>Welcome back</h1>
-          <p>Sign in to syshr payroll</p>
+          <p>Sign in to SYS payroll</p>
           <Form action={login} submit="Sign in">
             <div className="field">
               <label htmlFor="email">Email</label>

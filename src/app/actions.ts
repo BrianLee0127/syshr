@@ -26,7 +26,6 @@ function check(error: { code?: string; message: string } | null) {
   if (!error) return;
   if (error.code === "23505") {
     if (error.message.includes("ic_no")) throw new FormError("Another employee already has this IC number.");
-    if (error.message.includes("employee_no")) throw new FormError("Another employee already has this employee number.");
     if (error.message.includes("month")) throw new FormError("That month already has a payroll.");
     throw new FormError("This entry already exists.");
   }
@@ -70,7 +69,7 @@ export async function changePassword(_: State, f: FormData): Promise<State> {
 
 export async function saveCompany(_: State, f: FormData) {
   return attempt(async () => {
-    const row = { name: required(f, "name", "Company name"), registration_no: text(f, "registration_no"), address: text(f, "address") };
+    const row = { name: required(f, "name", "Company name"), registration_no: text(f, "registration_no"), old_registration_no: text(f, "old_registration_no"), address: text(f, "address") };
     check((await (await db()).from("company").update(row).eq("id", 1)).error);
     return { ok: "Saved." };
   });
@@ -97,7 +96,7 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
     if (!year && (opening.opening_gross || opening.opening_epf || opening.opening_pcb))
       throw new FormError("Enter the year for the earlier pay.");
     const row = {
-      employee_no: required(f, "employee_no", "Employee number"), full_name: required(f, "full_name", "Name"), ic_no: ic,
+      full_name: required(f, "full_name", "Name"), ic_no: ic,
       date_of_birth: date(f, "date_of_birth", "Date of birth"), nationality: text(f, "nationality"),
       join_date: join, resign_date: resign, epf_no: text(f, "epf_no"), socso_no: text(f, "socso_no") || ic, tax_no: text(f, "tax_no"),
       socso_category: Number(text(f, "socso_category")), skbbk: skbbk === "yes", marital_status: text(f, "marital_status"),

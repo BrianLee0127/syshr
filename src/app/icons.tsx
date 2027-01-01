@@ -21,6 +21,6 @@ export const Icon = ({ name }: { name: IconName }) => (
 export const Logo = () => (
   <span className="logo">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" /><path d="M10 8h12v16l-3-2-3 2-3-2-3 2zM13.5 13h5M13.5 17h5" /></svg>
-    <strong>syshr</strong>
+    <strong>SYS payroll</strong>
   </span>
 );
