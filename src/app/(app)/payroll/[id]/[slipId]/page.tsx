@@ -11,7 +11,7 @@ const amount = (sen: number) => (sen ? (sen / 100).toFixed(2) : "");
 function Lines({ title, lines, total, sum }: { title: string; lines: Line[]; total?: string; sum?: number }) {
   return (
     <>
-      <h2>{title}</h2>
+      <h3>{title}</h3>
       <table><tbody>
         {lines.map((l, i) => <tr key={i}><td>{l.label}{l.note && <span className="soft"> ({l.note})</span>}</td><td className="num">{rm(l.amount)}</td></tr>)}
         {total && <tr className="total"><td>{total}</td><td className="num">{rm(sum!)}</td></tr>}
@@ -35,13 +35,10 @@ export default async function SlipPage({ params }: { params: Promise<{ id: strin
       <div className="cols">
         {data.run.status === "draft" && (
           <div className="card">
-            <h2>This month</h2>
+            <h2>Other items this month</h2>
+            <p className="soft">Days and overtime are keyed in on the month page.</p>
             <Form action={saveSlip.bind(null, id, slipId)} submit="Save and recalculate">
               <div className="grid">
-                <label>Days worked<input name="otDays" inputMode="decimal" defaultValue={i.otDays ?? ""} placeholder={i.otDays === null ? `Now ${r.otDays}` : undefined} />
-                  <small>Used for overtime only. Blank means the same as everyone else.</small></label>
-                <label>Extra OT (minutes)<input name="otMinutes" inputMode="numeric" defaultValue={i.otMinutes || ""} />
-                  <small>Month total, beyond the usual daily OT. 1 hour = 60.</small></label>
                 <label>Reimbursement (RM)<input name="reimbursement" inputMode="decimal" defaultValue={amount(i.reimbursement)} /></label>
                 <label>Other deduction (RM)<input name="deduction" inputMode="decimal" defaultValue={amount(i.deduction)} /></label>
                 <label>Deduction name<input name="deductionLabel" defaultValue={i.deductionLabel} /></label>
@@ -50,11 +47,17 @@ export default async function SlipPage({ params }: { params: Promise<{ id: strin
           </div>
         )}
         <div className="card">
+          <h2 className="side">Employee&apos;s side</h2>
           <Lines title="Earnings" lines={r.earnings} total="Gross pay" sum={r.gross} />
-          <Lines title="Deductions" lines={r.deductions} total="Total deductions" sum={r.totalDeductions} />
+          <Lines title="Taken from the employee" lines={r.deductions} total="Total deductions" sum={r.totalDeductions} />
           <div className="net"><span>Net pay</span><span>RM {rm(r.net)}</span></div>
-          <Lines title="Employer contributions" lines={r.employer} total="Total employer cost" sum={r.employerCost} />
           <p className="soft">EPF is based on RM{rm(r.epfWages)}. SOCSO{r.skbbk ? ", SKBBK" : ""} and EIS are based on RM{rm(r.socsoWages)}.</p>
+        </div>
+        <div className="card">
+          <h2 className="side company">Company&apos;s side</h2>
+          <p className="soft">The company pays this on top. It is not taken from the employee.</p>
+          <Lines title="Company's share" lines={r.employer} total="Total company share" sum={r.employerCost - r.gross} />
+          <Lines title="Total cost to the company" lines={[{ label: "Gross pay", amount: r.gross }, { label: "Company share", amount: r.employerCost - r.gross }]} total="Total cost" sum={r.employerCost} />
         </div>
       </div>
     </>

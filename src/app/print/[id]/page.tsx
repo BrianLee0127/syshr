@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "../../form";
@@ -19,10 +20,8 @@ export default async function Print({ params }: { params: Promise<{ id: string }
       <p className="swipe noprint">Swipe sideways to see the whole payslip.</p>
       <div className="sheets">
       {slips.map(({ id, who, result: r }) => {
-        // One row per deduction, with the employer's share of the same item beside it.
-        const right = r.deductions.map((d) => ({ ...d, employer: r.employer.find((e) => e.label === d.label)?.amount }));
-        for (const e of r.employer) if (!right.some((d) => d.label === e.label)) right.push({ label: e.label, amount: 0, employer: e.amount });
-        const rows = Array.from({ length: Math.max(r.earnings.length, right.length) }, (_, i) => [r.earnings[i], right[i]] as const);
+        // Three separate blocks side by side: earnings, the employee's deductions, the employer's share.
+        const rows = Array.from({ length: Math.max(r.earnings.length, r.deductions.length, r.employer.length) }, (_, i) => [r.earnings[i], r.deductions[i], r.employer[i]]);
         return (
           <section key={id} className="slip">
             <header className="between">
@@ -35,16 +34,11 @@ export default async function Print({ params }: { params: Promise<{ id: string }
               <tr><th>Employee no.</th><td>{who.employee_no}</td><th>Bank</th><td colSpan={3}>{[who.bank_name, who.bank_account].filter(Boolean).join(" ") || "-"}</td><th>SOCSO no.</th><td>{who.socso_no || "-"}</td></tr>
             </tbody></table>
             <table className="pay">
-              <thead><tr><th>Earnings</th><th className="num">RM</th><th>Deductions</th><th className="num">Employee (RM)</th><th className="num">Employer (RM)</th></tr></thead>
+              <thead><tr><th>Earnings</th><th className="num">RM</th><th>Deducted from employee</th><th className="num">RM</th><th>Paid by employer (not deducted)</th><th className="num">RM</th></tr></thead>
               <tbody>
-                {rows.map(([e, d], i) => (
-                  <tr key={i}>
-                    <td>{e && text(e)}</td><td className="num">{e && rm(e.amount)}</td>
-                    <td>{d && text(d)}</td><td className="num">{d && rm(d.amount)}</td><td className="num">{d && (d.employer === undefined ? "-" : rm(d.employer))}</td>
-                  </tr>
-                ))}
-                <tr className="sum"><th>Gross pay</th><th className="num">{rm(r.gross)}</th><th>Total</th><th className="num">{rm(r.totalDeductions)}</th><th className="num">{rm(r.employerCost - r.gross)}</th></tr>
-                <tr className="netpay"><th colSpan={3}>NET PAY / GAJI BERSIH</th><th className="num" colSpan={2}>RM {rm(r.net)}</th></tr>
+                {rows.map((row, i) => <tr key={i}>{row.map((l, k) => <Fragment key={k}><td>{l && text(l)}</td><td className="num">{l && rm(l.amount)}</td></Fragment>)}</tr>)}
+                <tr className="sum"><th>Gross pay</th><th className="num">{rm(r.gross)}</th><th>Total deducted</th><th className="num">{rm(r.totalDeductions)}</th><th>Total paid by employer</th><th className="num">{rm(r.employerCost - r.gross)}</th></tr>
+                <tr className="netpay"><th colSpan={2}>NET PAY / GAJI BERSIH</th><th className="num" colSpan={2}>RM {rm(r.net)}</th><td colSpan={2}></td></tr>
               </tbody>
             </table>
             <div className="sign"><div>Prepared by</div><div>Received by</div></div>

@@ -99,7 +99,7 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
     const row = {
       employee_no: required(f, "employee_no", "Employee number"), full_name: required(f, "full_name", "Name"), ic_no: ic,
       date_of_birth: date(f, "date_of_birth", "Date of birth"), nationality: text(f, "nationality"),
-      join_date: join, resign_date: resign, epf_no: text(f, "epf_no"), socso_no: text(f, "socso_no"), tax_no: text(f, "tax_no"),
+      join_date: join, resign_date: resign, epf_no: text(f, "epf_no"), socso_no: text(f, "socso_no") || ic, tax_no: text(f, "tax_no"),
       socso_category: Number(text(f, "socso_category")), skbbk: skbbk === "yes", marital_status: text(f, "marital_status"),
       spouse_working: text(f, "spouse_working") === "yes", children, ot_hours_per_day: hours(f, "ot_hours_per_day", "Usual OT hours a day") ?? 0, bank_name: text(f, "bank_name"), bank_account: text(f, "bank_account"),
       ...opening,
@@ -150,28 +150,34 @@ async function syncEmployees(runId: string, m: string) {
   if (add.length) check((await s.from("payslips").insert(add.map((employee_id) => ({ run_id: runId, employee_id })))).error);
   if (drop.length) check((await s.from("payslips").delete().in("id", drop)).error);
 }
-function otDays(f: FormData) {
-  const v = text(f, "otDays");
-  if (!v) return null;
-  if (!/^\d{1,2}(\.5)?$/.test(v) || Number(v) > 31) throw new FormError("Days must be a whole or half number from 0 to 31.");
+function days(f: FormData, key: string, who = "") {
+  const v = text(f, key);
+  if (!v) throw new FormError(`${who}Key in the number of days.`);
+  if (!/^\d{1,2}(\.5)?$/.test(v) || Number(v) > 31) throw new FormError(`${who}Days must be a whole or half number from 0 to 31.`);
   return Number(v);
 }
-function requiredDays(f: FormData) {
-  const d = otDays(f);
-  if (d === null) throw new FormError("Key in the number of days.");
-  return d;
-}
-export async function saveDays(runId: string, _: State, f: FormData) {
+/** Days worked and extra overtime for everyone in the month, saved together so a mistake saves nothing. */
+export async function saveOvertime(runId: string, _: State, f: FormData) {
   return attempt(async () => {
-    check((await (await db()).from("payroll_runs").update({ ot_days: requiredDays(f) }).eq("id", runId).eq("status", "draft")).error);
-    return { ok: "Saved." };
+    const s = await db();
+    const slips = await s.from("payslips").select("id, run_id, employee_id, input, employees(full_name)").eq("run_id", runId);
+    check(slips.error);
+    const rows = (slips.data as unknown as { id: string; run_id: string; employee_id: string; input: Partial<PayInput>; employees: { full_name: string } }[])
+      .filter((p) => f.has(`days-${p.id}`))
+      .map(({ employees: { full_name }, input, ...p }) => {
+        const minutes = text(f, `minutes-${p.id}`) || "0";
+        if (!/^\d{1,4}$/.test(minutes)) throw new FormError(`${full_name}: Extra OT must be a whole number of minutes.`);
+        return { ...p, input: { ...input, otDays: days(f, `days-${p.id}`, `${full_name}: `), otMinutes: Number(minutes) } };
+      });
+    if (rows.length) check((await s.from("payslips").upsert(rows)).error);
+    return { ok: "Saved. The pay below is updated." };
   });
 }
 export async function createRun(_: State, f: FormData) {
   return attempt(async () => {
     const m = month(f, "month", "Month");
     if (!PCB_YEARS[Number(m.slice(0, 4))]) throw new FormError(`Tax tables are only loaded for ${Object.keys(PCB_YEARS).join(", ")}.`);
-    const { data, error } = await (await db()).from("payroll_runs").insert({ month: m, ot_days: requiredDays(f) }).select("id").single();
+    const { data, error } = await (await db()).from("payroll_runs").insert({ month: m, ot_days: days(f, "otDays") }).select("id").single();
     check(error);
     await syncEmployees(data!.id, m);
     return `/payroll/${data!.id}`;
@@ -191,14 +197,14 @@ export async function deleteRun(id: string, _: State, __: FormData) {
 }
 export async function saveSlip(runId: string, slipId: string, _: State, f: FormData) {
   return attempt(async () => {
-    const minutes = text(f, "otMinutes") || "0";
-    if (!/^\d{1,4}$/.test(minutes)) throw new FormError("Extra OT must be a whole number of minutes.");
-    const input: PayInput = {
-      otDays: otDays(f), otMinutes: Number(minutes),
-      reimbursement: money(f, "reimbursement", "Reimbursement"),
+    const s = await db();
+    const slip = await s.from("payslips").select("input").eq("id", slipId).eq("run_id", runId).single();
+    check(slip.error);
+    const input: Partial<PayInput> = {
+      ...slip.data!.input, reimbursement: money(f, "reimbursement", "Reimbursement"),
       deductionLabel: text(f, "deductionLabel"), deduction: money(f, "deduction", "Other deduction"),
     };
-    check((await (await db()).from("payslips").update({ input }).eq("id", slipId).eq("run_id", runId)).error);
+    check((await s.from("payslips").update({ input }).eq("id", slipId).eq("run_id", runId)).error);
     return { ok: "Saved." };
   });
 }

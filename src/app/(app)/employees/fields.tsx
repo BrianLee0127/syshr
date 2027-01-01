@@ -3,11 +3,12 @@ import { useState } from "react";
 import type { EmployeeRow } from "@/lib/data";
 import { USUAL_OT_HOURS_PER_DAY } from "@/lib/payroll/engine";
 
+const digits = (v: string) => v.replace(/\D/g, "");
 const amount = (sen?: number) => (sen ? (sen / 100).toFixed(2) : "");
 
 /** Birth date from the first six IC digits; the century is the latest one that is not in the future. */
 function dobFromIc(ic: string) {
-  const d = ic.replace(/\D/g, "");
+  const d = digits(ic);
   if (d.length < 6) return "";
   const now = new Date().toISOString().slice(0, 10);
   for (const c of ["20", "19"]) {
@@ -20,13 +21,21 @@ function dobFromIc(ic: string) {
 
 export function EmployeeFields({ e }: { e?: EmployeeRow }) {
   const [dob, setDob] = useState(e?.date_of_birth ?? "");
+  const [ic, setIc] = useState(e?.ic_no ?? "");
+  const [socso, setSocso] = useState(e?.socso_no || e?.ic_no || "");
+  const typeIc = (v: string) => {
+    const d = dobFromIc(v);
+    if (d) setDob(d);
+    if (!socso || socso === digits(ic)) setSocso(digits(v)); // keep a different number that was typed by hand
+    setIc(v);
+  };
   return (
     <>
       <h2>Details</h2>
       <div className="grid">
         <label>Employee no.<input name="employee_no" defaultValue={e?.employee_no} required /></label>
         <label>Full name (as in IC)<input name="full_name" defaultValue={e?.full_name} required /></label>
-        <label>IC no.<input name="ic_no" inputMode="numeric" defaultValue={e?.ic_no} required onChange={(x) => { const d = dobFromIc(x.target.value); if (d) setDob(d); }} /></label>
+        <label>IC no.<input name="ic_no" inputMode="numeric" value={ic} required onChange={(x) => typeIc(x.target.value)} /></label>
         <label>Date of birth<input type="date" name="date_of_birth" value={dob} onChange={(x) => setDob(x.target.value)} required /></label>
         <label>Nationality<select name="nationality" defaultValue={e?.nationality ?? "citizen"}><option value="citizen">Malaysian</option><option value="pr">Permanent resident</option></select></label>
         <label>Join date<input type="date" name="join_date" defaultValue={e?.join_date} required /></label>
@@ -44,7 +53,8 @@ export function EmployeeFields({ e }: { e?: EmployeeRow }) {
           <small>If no, keep the signed release form.</small></label>
         <label>SOCSO category<select name="socso_category" defaultValue={e?.socso_category ?? 1}><option value="1">1: normal, under 60</option><option value="2">2: employer share only</option></select></label>
         <label>EPF (KWSP) no.<input name="epf_no" defaultValue={e?.epf_no} /></label>
-        <label>SOCSO no.<input name="socso_no" defaultValue={e?.socso_no} /></label>
+        <label>SOCSO no.<input name="socso_no" value={socso} onChange={(x) => setSocso(x.target.value)} />
+          <small>Same as the IC number. Change it only if PERKESO gave a different one.</small></label>
         <label>Income tax no.<input name="tax_no" defaultValue={e?.tax_no} /></label>
         <label>Marital status<select name="marital_status" defaultValue={e?.marital_status ?? "single"}><option value="single">Single</option><option value="married">Married</option><option value="divorced_widowed">Divorced or widowed</option></select></label>
         <label>Spouse working?<select name="spouse_working" defaultValue={e?.spouse_working ? "yes" : "no"}><option value="no">No, or not married</option><option value="yes">Yes</option></select></label>
