@@ -55,9 +55,8 @@ export default async function SlipPage({ params }: { params: Promise<{ id: strin
         </div>
         <div className="card">
           <h2 className="side company">Company&apos;s side</h2>
-          <p className="soft">The company pays this on top. It is not taken from the employee.</p>
-          <Lines title="Company's share" lines={r.employer} total="Total company share" sum={r.employerCost - r.gross} />
-          <Lines title="Total cost to the company" lines={[{ label: "Gross pay", amount: r.gross }, { label: "Company share", amount: r.employerCost - r.gross }]} total="Total cost" sum={r.employerCost} />
+          <p className="soft">The company pays RM{rm(r.employerCost - r.gross)} on top of the gross pay. It is not taken from the employee.</p>
+          <Lines title="Cost to the company" lines={[{ label: "Gross pay", amount: r.gross }, ...r.employer]} total="Total cost" sum={r.employerCost} />
         </div>
       </div>
     </>
