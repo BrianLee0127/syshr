@@ -5,7 +5,7 @@ import { Form } from "../../../form";
 import { Person, Pill, Stat } from "../../parts";
 import { Icon } from "../../../icons";
 import { loadRun } from "@/lib/data";
-import { monthName, cash } from "@/lib/format";
+import { monthName, cash, dayName } from "@/lib/format";
 import type { PayResult } from "@/lib/payroll/engine";
 import { Advance } from "./advance";
 import { Pay } from "./pay";
@@ -44,8 +44,14 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   {slips.map(({ id: slip, who, input, result }) => (
                     <div key={slip}>
                       <Person name={who.full_name}><b>{who.full_name}</b></Person>
-                      <label>Days worked<input name={`days-${slip}`} inputMode="decimal" defaultValue={input.otDays ?? (result.otDays || "")} required /></label>
+                      <label>{result.resigned ? "Overtime days" : "Days worked"}<input name={`days-${slip}`} inputMode="decimal" defaultValue={input.otDays ?? (result.otDays || "")} required /></label>
                       <label>Extra OT (minutes)<input name={`minutes-${slip}`} inputMode="numeric" defaultValue={input.otMinutes || ""} placeholder="0" /></label>
+                      {result.resigned && (
+                        <div className="extra">
+                          <p>Resigns on {dayName(result.resigned.date)}. Basic salary is paid as days worked ÷ 26.</p>
+                          <label>Basic salary days (out of 26)<input name={`basicDays-${slip}`} inputMode="decimal" defaultValue={result.resigned.basicDays} required /></label>
+                        </div>
+                      )}
                       <Advance slip={slip} amount={input.advance ? (input.advance / 100).toFixed(2) : ""} date={input.advanceDate} />
                     </div>
                   ))}

@@ -206,6 +206,23 @@ describe("payslip", () => {
     expect(daysEmployed("2027-01-01", "2020-01-01", "2027-01-10")).toBe(10);
     expect(run({ employee: { ...emp, joinDate: "2027-01-16" } }).gross).toBe(103226);
   });
+  test("the month of resigning is paid by days worked out of 26", () => {
+    const leaver = { ...emp, resignDate: "2027-01-17" };
+    const r = (basicDays: number | null, employee = leaver) => run({ employee, input: { ...EMPTY_INPUT, basicDays } });
+    expect([r(15).gross, r(15).epfWages, r(15).earnings[0].note]).toEqual([115385, 115385, "15 / 26 days"]);
+    expect(r(26).gross).toBe(200000);
+    expect(r(0).gross).toBe(0);
+    // Not keyed in: Mondays to Saturdays, 1 to 17 January, and a reminder to check
+    expect([r(null).resigned?.basicDays, r(null).warnings.length]).toEqual([14, 1]);
+    expect([r(14).warnings.length, r(15).warnings.length]).toEqual([0, 1]);
+    // Leaving on the last day, in a later month or with no resign date is a full month
+    for (const resignDate of ["2027-01-31", "2027-02-10", null]) {
+      const full = r(15, { ...emp, resignDate } as typeof leaver);
+      expect([full.gross, full.resigned]).toEqual([200000, undefined]);
+    }
+    const late = run({ employee: { ...leaver, otHoursPerDay: 1.5 }, input: { ...EMPTY_INPUT, basicDays: 14, otDays: 26 } });
+    expect(late.warnings.join()).toContain("only 14 days");
+  });
   test("reimbursement is paid without contributions or tax", () => {
     const r = run({ input: { ...EMPTY_INPUT, reimbursement: 5000 } });
     expect([r.gross, r.epfWages, r.socsoWages, r.taxable]).toEqual([205000, 200000, 200000, 200000]);
