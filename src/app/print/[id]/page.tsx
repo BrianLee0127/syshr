@@ -7,7 +7,7 @@ import { loadRun, type Company } from "@/lib/data";
 import { fullIc, monthName, rm } from "@/lib/format";
 import type { Line } from "@/lib/payroll/engine";
 
-const text = (l: Line) => l.label + (l.note ? ` (${l.note})` : "");
+const text = (l: Line) => <>{l.label}{l.note && <small>{l.note}</small>}</>;
 /** New number first, with the old one in brackets, the way SSM writes them. */
 const registration = ({ registration_no: now, old_registration_no: old }: Company) => (now && old ? `${now} (${old})` : now || old);
 

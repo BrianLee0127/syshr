@@ -13,7 +13,7 @@ function Lines({ title, lines, total, sum }: { title: string; lines: Line[]; tot
     <>
       <h3>{title}</h3>
       <table><tbody>
-        {lines.map((l, i) => <tr key={i}><td>{l.label}{l.note && <span className="soft"> ({l.note})</span>}</td><td className="num">{rm(l.amount)}</td></tr>)}
+        {lines.map((l, i) => <tr key={i}><td>{l.label}{l.note && <small className="note">{l.note}</small>}</td><td className="num">{rm(l.amount)}</td></tr>)}
         {total && <tr className="total"><td>{total}</td><td className="num">{rm(sum!)}</td></tr>}
       </tbody></table><br />
     </>

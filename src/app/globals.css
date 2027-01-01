@@ -95,5 +95,6 @@ th { font-size: .82rem; font-weight: 600; color: var(--soft); } .num { text-alig
 .slip header { border-bottom: 2px solid #111; padding-bottom: .6rem; } .slip h1 { font-size: 1.2rem; margin: 0; } .slip table { margin-top: 1rem; }
 .slip th, .slip td { border: 1px solid #555; padding: .4rem .6rem; color: #111; font-size: inherit; } .slip th { background: #eee; } .slip .who th { background: #f6f6f6; font-weight: 400; white-space: nowrap; } .slip th.num { text-align: right; }
 .slip .pay tbody tr:not(.sum, .netpay) td { border-top: 0; border-bottom: 0; } .slip .netpay th { font-size: 1.25rem; font-weight: 700; }
+.slip .pay td { vertical-align: top; } .slip td small { display: block; font-size: .92em; color: #444; } .note { display: block; color: var(--soft); }
 .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; margin-top: 4.5rem; } .sign div { border-top: 1px solid #111; padding-top: .3rem; }
 @media print { @page { size: A4 landscape; margin: 14mm; } body { background: #fff; font-size: 12px; } .sheets { overflow: visible; padding: 0; } .noprint { display: none !important; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .slip { border: 0; margin: 0; padding: 0; width: auto; max-width: none; break-inside: avoid; break-after: page; } .slip:last-child { break-after: auto; } }
