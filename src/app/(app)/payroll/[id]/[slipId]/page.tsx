@@ -37,6 +37,8 @@ export default async function SlipPage({ params }: { params: Promise<{ id: strin
             <h2>This month</h2>
             <Form action={saveSlip.bind(null, id, slipId)} submit="Save and recalculate">
               <div className="grid">
+                <label>Overtime hours<input name="otHours" inputMode="decimal" defaultValue={i.otHours ?? ""} placeholder={i.otHours === null ? `Now ${r.otHours}` : undefined} />
+                  <small>Blank means the usual hours. If absent, take off 1.5 hours a day.</small></label>
                 <label>Reimbursement (RM)<input name="reimbursement" inputMode="decimal" defaultValue={amount(i.reimbursement)} /></label>
                 <label>Other deduction (RM)<input name="deduction" inputMode="decimal" defaultValue={amount(i.deduction)} /></label>
                 <label>Deduction name<input name="deductionLabel" defaultValue={i.deductionLabel} /></label>

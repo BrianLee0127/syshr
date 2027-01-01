@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       <main>
         {allowed && !TABLES_VERIFIED && (
-          <div className="notice">Statutory amounts are provisional. Do not pay staff from them until the official tables have been checked. Overtime is not included yet.</div>
+          <div className="notice">Statutory amounts are provisional. Do not pay staff from them until the official tables have been checked.</div>
         )}
         {allowed ? children : <p>This account has no access. Add it to the admins table.</p>}
       </main>

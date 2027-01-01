@@ -43,7 +43,7 @@ export default async function Print({ params }: { params: Promise<{ id: string }
           </div>
           <div className="net"><span>Net pay</span><span>RM {rm(r.net)}</span></div>
           <Rows title="Employer contributions (RM)" lines={r.employer} total="Total" sum={r.employerCost - r.gross} />
-          {!TABLES_VERIFIED && <p className="error">Provisional: statutory amounts not yet checked against the official tables. Overtime not included.</p>}
+          {!TABLES_VERIFIED && <p className="error">Provisional: statutory amounts not yet checked against the official tables.</p>}
         </section>
       ))}
     </>

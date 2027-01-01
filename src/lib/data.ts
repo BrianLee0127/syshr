@@ -6,7 +6,7 @@ export type EmployeeRow = {
   id: string; employee_no: string; full_name: string; ic_no: string; date_of_birth: string;
   nationality: "citizen" | "pr"; join_date: string; resign_date: string | null;
   epf_no: string; socso_no: string; tax_no: string; socso_category: 1 | 2; skbbk: boolean;
-  marital_status: "single" | "married" | "divorced_widowed"; spouse_working: boolean; children: number;
+  marital_status: "single" | "married" | "divorced_widowed"; spouse_working: boolean; children: number; usual_ot_hours: number;
   bank_name: string; bank_account: string; opening_year: number | null;
   opening_gross: number; opening_epf: number; opening_pcb: number;
   salary_history: { id: string; effective_from: string; amount: number }[];
@@ -77,7 +77,7 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
       employee: {
         dateOfBirth: e.date_of_birth, joinDate: e.join_date, resignDate: e.resign_date,
         socsoCategory: e.socso_category, skbbk: e.skbbk, maritalStatus: e.marital_status,
-        spouseWorking: e.spouse_working, children: e.children,
+        spouseWorking: e.spouse_working, children: e.children, usualOtHours: e.usual_ot_hours,
       },
       basic: salaryOn(e, monthEnd(run.month)),
       input,

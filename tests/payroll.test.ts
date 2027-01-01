@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { EMPTY_INPUT, calculate, daysEmployed, type Employee } from "@/lib/payroll/engine";
+import { EMPTY_INPUT, calculate, daysEmployed, overtimePay, workingDays, type Employee } from "@/lib/payroll/engine";
 import { NO_YTD, pcb } from "@/lib/payroll/pcb";
 import { eis, epf, skbbk, socso } from "@/lib/payroll/tables";
 
 const emp: Employee = {
   dateOfBirth: "1996-05-10", joinDate: "2024-01-01", resignDate: null, socsoCategory: 1,
-  skbbk: true, maritalStatus: "single", spouseWorking: false, children: 0,
+  skbbk: true, maritalStatus: "single", spouseWorking: false, children: 0, usualOtHours: 0,
 };
 const run = (o: Partial<Parameters<typeof calculate>[0]> = {}) =>
   calculate({ month: "2027-01-01", employee: emp, basic: 200000, input: EMPTY_INPUT, ...o });
@@ -59,6 +59,32 @@ describe("PCB", () => {
       ytd.gross += 500000; ytd.epf += 55000; ytd.pcb += p;
     }
     expect(ytd.pcb).toBe(114000);
+  });
+});
+
+describe("overtime", () => {
+  const ot = { ...emp, usualOtHours: 39 };
+  test("RM2,000 basic: RM23.08 a day, RM600 for 26 days", () => {
+    expect(overtimePay(200000, 1.5)).toBe(2308);
+    expect(overtimePay(200000, 39)).toBe(60000);
+  });
+  test("full payslip: no EPF on overtime, SOCSO, SKBBK and EIS on RM2,600", () => {
+    const r = run({ employee: ot });
+    expect([r.gross, r.epfWages, r.socsoWages, r.taxable]).toEqual([260000, 200000, 260000, 260000]);
+    expect([r.epfEmployee, r.socsoEmployee, r.skbbk, r.eisEmployee, r.pcb]).toEqual([22000, 1275, 1915, 510, 0]);
+    expect([r.net, r.employerCost]).toEqual([234300, 290975]);
+    expect(r.warnings).toEqual([]);
+  });
+  test("keyed-in hours replace the usual hours, including zero", () => {
+    expect(run({ employee: ot, input: { ...EMPTY_INPUT, otHours: 37.5 } }).gross).toBe(257692);
+    expect(run({ employee: ot, input: { ...EMPTY_INPUT, otHours: 0 } }).gross).toBe(200000);
+  });
+  test("warnings: part month, 27-day month, over 104 hours", () => {
+    const part = run({ employee: { ...ot, joinDate: "2027-01-16" } });
+    expect([part.otHours, part.warnings.length]).toEqual([0, 1]);
+    expect([workingDays("2027-01-01"), workingDays("2027-07-01")]).toEqual([26, 27]);
+    expect(run({ employee: ot, month: "2027-07-01" }).warnings[0]).toContain("27 days");
+    expect(run({ input: { ...EMPTY_INPUT, otHours: 105 } }).warnings).toHaveLength(1);
   });
 });
 

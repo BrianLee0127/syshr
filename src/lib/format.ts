@@ -22,6 +22,13 @@ export function money(f: FormData, k: string, label: string) {
   const [a, b = ""] = v.split(".");
   return Number(a) * 100 + Number(b.padEnd(2, "0"));
 }
+/** Hours with up to two decimals, or null when left blank */
+export function hours(f: FormData, k: string, label: string) {
+  const v = text(f, k);
+  if (!v) return null;
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(v)) throw new FormError(`${label} must be a number such as 39 or 37.5.`);
+  return Number(v);
+}
 export function date(f: FormData, k: string, label: string) {
   const v = required(f, k, label);
   const d = new Date(v + "T00:00:00Z");

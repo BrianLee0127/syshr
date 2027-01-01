@@ -34,6 +34,7 @@ create table employees (
   marital_status text not null check (marital_status in ('single', 'married', 'divorced_widowed')),
   spouse_working boolean not null default false,
   children int not null default 0 check (children >= 0),
+  usual_ot_hours numeric(5, 2) not null default 39 check (usual_ot_hours >= 0),
   bank_name text not null default '',
   bank_account text not null default '',
   -- Pay earlier in the year that was not run in this system (new joiner's TP3, or starting mid-year)

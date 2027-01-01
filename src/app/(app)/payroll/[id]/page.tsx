@@ -7,7 +7,7 @@ import { monthName, rm } from "@/lib/format";
 import type { PayResult } from "@/lib/payroll/engine";
 
 const COLS: [string, (r: PayResult) => number][] = [
-  ["Gross", (r) => r.gross], ["EPF", (r) => r.epfEmployee], ["SOCSO", (r) => r.socsoEmployee], ["SKBBK", (r) => r.skbbk],
+  ["OT hours", (r) => r.otHours * 100], ["Gross", (r) => r.gross], ["EPF", (r) => r.epfEmployee], ["SOCSO", (r) => r.socsoEmployee], ["SKBBK", (r) => r.skbbk],
   ["EIS", (r) => r.eisEmployee], ["PCB", (r) => r.pcb], ["Other", (r) => r.totalDeductions - r.epfEmployee - r.socsoEmployee - r.skbbk - r.eisEmployee - r.pcb],
   ["Net pay", (r) => r.net], ["Employer cost", (r) => r.employerCost],
 ];

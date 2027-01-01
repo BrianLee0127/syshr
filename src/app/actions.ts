@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadRun, worksIn } from "@/lib/data";
-import { FormError, date, money, month, required, text } from "@/lib/format";
+import { FormError, date, hours, money, month, required, text } from "@/lib/format";
 import type { PayInput } from "@/lib/payroll/engine";
 import { PCB_YEARS } from "@/lib/payroll/tables";
 import { db } from "@/lib/supabase";
@@ -78,7 +78,7 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
       date_of_birth: date(f, "date_of_birth", "Date of birth"), nationality: text(f, "nationality"),
       join_date: join, resign_date: resign, epf_no: text(f, "epf_no"), socso_no: text(f, "socso_no"), tax_no: text(f, "tax_no"),
       socso_category: Number(text(f, "socso_category")), skbbk: skbbk === "yes", marital_status: text(f, "marital_status"),
-      spouse_working: text(f, "spouse_working") === "yes", children, bank_name: text(f, "bank_name"), bank_account: text(f, "bank_account"),
+      spouse_working: text(f, "spouse_working") === "yes", children, usual_ot_hours: hours(f, "usual_ot_hours", "Usual OT hours") ?? 0, bank_name: text(f, "bank_name"), bank_account: text(f, "bank_account"),
       ...opening,
     };
     const s = await db();
@@ -152,6 +152,7 @@ export async function deleteRun(id: string, _: State, __: FormData) {
 export async function saveSlip(runId: string, slipId: string, _: State, f: FormData) {
   return attempt(async () => {
     const input: PayInput = {
+      otHours: hours(f, "otHours", "Overtime hours"),
       reimbursement: money(f, "reimbursement", "Reimbursement"),
       deductionLabel: text(f, "deductionLabel"), deduction: money(f, "deduction", "Other deduction"),
     };

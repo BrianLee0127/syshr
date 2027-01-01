@@ -10,22 +10,25 @@ export type Employee = {
   maritalStatus: "single" | "married" | "divorced_widowed";
   spouseWorking: boolean;
   children: number;
+  usualOtHours: number; // a month
 };
 
 /** What the boss keys in for one employee for one month. Money in sen. */
 export type PayInput = {
+  /** null: use the employee's usual hours */
+  otHours: number | null;
   reimbursement: number;
   deductionLabel: string;
   deduction: number;
 };
 export const EMPTY_INPUT: PayInput = {
-  reimbursement: 0, deductionLabel: "", deduction: 0,
+  otHours: null, reimbursement: 0, deductionLabel: "", deduction: 0,
 };
 
-// How each kind of pay is treated. Overtime will be added here as
-// { epf: false, socso: true, pcb: true } once its formula is confirmed.
+// How each kind of pay is treated.
 const KINDS = {
   basic: { epf: true, socso: true, pcb: true },
+  overtime: { epf: false, socso: true, pcb: true },
   reimbursement: { epf: false, socso: false, pcb: false },
 } as const;
 
@@ -38,6 +41,7 @@ export type PayResult = {
   totalDeductions: number;
   net: number;
   employerCost: number;
+  otHours: number;
   epfWages: number;
   socsoWages: number;
   /** Taxable pay and EPF for next month's year-to-date. */
@@ -54,6 +58,24 @@ export type PayResult = {
   /** Problems that stop the payroll from being finalised. */
   errors: string[];
 };
+
+// Overtime: basic / 26 days / 7.5 hours x 1.5. The 26 is fixed, whatever the month.
+export const OT_DIVISOR_DAYS = 26;
+export const HOURS_PER_DAY = 7.5;
+export const OT_RATE = 1.5;
+export const USUAL_OT_HOURS = 39; // 1.5 hours x 26 days
+const MAX_OT_HOURS = 104; // legal monthly limit
+
+export const overtimePay = (basic: number, hours: number) =>
+  Math.round((basic * hours * OT_RATE) / (OT_DIVISOR_DAYS * HOURS_PER_DAY));
+
+/** Mondays to Saturdays in the month. */
+export function workingDays(monthStart: string) {
+  const [y, m] = monthStart.split("-").map(Number);
+  let n = 0;
+  for (let d = 1; d <= daysInMonth(monthStart); d++) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() !== 0) n++;
+  return n;
+}
 
 export const daysInMonth = (monthStart: string) => {
   const [y, m] = monthStart.split("-").map(Number);
@@ -95,6 +117,17 @@ export function calculate(args: {
     amount !== 0 && pay.push({ kind, line: { label, amount, note } });
 
   add("basic", "Basic salary", Math.round((basic * employed) / total), employed < total ? `${employed} of ${total} days` : undefined);
+
+  // In a part month the usual hours would be too many, so they must be keyed in.
+  const fullMonth = employed === total;
+  const otHours = input.otHours ?? (fullMonth ? e.usualOtHours : 0);
+  add("overtime", "Overtime", overtimePay(basic, otHours), `${otHours} hours x ${OT_RATE}`);
+  if (input.otHours === null && e.usualOtHours > 0) {
+    if (!fullMonth) warnings.push("Part month: key in the overtime hours. None are included yet.");
+    else if (workingDays(month) > OT_DIVISOR_DAYS)
+      warnings.push(`This month has ${workingDays(month)} days from Monday to Saturday. If staff worked all of them, increase the overtime hours.`);
+  }
+  if (otHours > MAX_OT_HOURS) warnings.push(`Overtime is above the legal limit of ${MAX_OT_HOURS} hours a month.`);
   add("reimbursement", "Reimbursement", input.reimbursement);
 
   const sum = (f: (k: (typeof KINDS)[keyof typeof KINDS]) => boolean) =>
@@ -156,6 +189,7 @@ export function calculate(args: {
     totalDeductions,
     net,
     employerCost: gross + employer.reduce((t, l) => t + l.amount, 0),
+    otHours,
     epfWages,
     socsoWages,
     taxable,
