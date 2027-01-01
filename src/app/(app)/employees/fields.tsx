@@ -65,11 +65,18 @@ export function EmployeeFields({ e }: { e?: EmployeeRow }) {
         <label>Bank<input name="bank_name" defaultValue={e?.bank_name} /></label>
         <label>Account no.<input name="bank_account" defaultValue={e?.bank_account} /></label>
       </div>
+      <h2>Benefit in kind</h2>
+      <p className="soft">For a company car, phone or similar that is taxable. It is counted for PCB only, every month of that year, and never added to the pay. Enter it again each January. Leave blank if none.</p>
+      <div className="grid">
+        <label>Year<input name="bik_year" inputMode="numeric" defaultValue={e?.bik_year ?? ""} /></label>
+        <label>Amount a month (RM)<input name="bik_month" inputMode="decimal" defaultValue={amount(e?.bik_month)} /></label>
+      </div>
       <h2>Earlier pay this year, not run in this system</h2>
       <p className="soft">For a new joiner, or if you start using this system mid-year. Needed for PCB. Otherwise leave blank.</p>
       <div className="grid">
         <label>Year<input name="opening_year" inputMode="numeric" defaultValue={e?.opening_year ?? ""} /></label>
-        <label>Taxable pay (RM)<input name="opening_gross" inputMode="decimal" defaultValue={amount(e?.opening_gross)} /></label>
+        <label>Taxable pay (RM)<input name="opening_gross" inputMode="decimal" defaultValue={amount(e?.opening_gross)} />
+          <small>Gross pay plus benefit in kind for those months.</small></label>
         <label>Employee EPF (RM)<input name="opening_epf" inputMode="decimal" defaultValue={amount(e?.opening_epf)} /></label>
         <label>PCB paid (RM)<input name="opening_pcb" inputMode="decimal" defaultValue={amount(e?.opening_pcb)} /></label>
       </div>

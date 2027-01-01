@@ -1,3 +1,4 @@
+import { cash } from "../format";
 import type { Employee, PayResult } from "./engine";
 import type { PcbWork } from "./pcb";
 import { perkesoMid, skbbkPct } from "./tables";
@@ -14,7 +15,7 @@ export type Steps = {
 };
 
 export function explain(a: {
-  result: Omit<PayResult, "steps">; employee: Employee; month: string; tax: PcbWork | null;
+  result: Omit<PayResult, "steps">; employee: Employee; month: string; tax: PcbWork | null; bik: number;
 }): Steps {
   const { result: r, employee: e, tax } = a;
   const pct = (n: number) => (perkesoMid(r.socsoWages) === null ? "" : `${n}%`); // the lowest wages follow no fixed rate
@@ -24,6 +25,6 @@ export function explain(a: {
     socso: e.socsoCategory === 1 ? [pct(0.5), pct(1.75)] : ["", ""],
     eis: pct(0.2),
     skbbk: pct(skbbkPct(a.month)),
-    pcb: !tax ? "" : tax.amount ? "Income tax" : "No tax at this pay",
+    pcb: !tax ? "" : (tax.amount ? "Income tax" : "No tax at this pay") + (a.bik ? `, with ${cash(a.bik)} benefit in kind` : ""),
   };
 }

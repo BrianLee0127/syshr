@@ -49,7 +49,7 @@ export function Pay({ slip: { id, who, result: r }, run, open }: { slip: Slip; r
           <h3><i>3</i>Result</h3>
           <div className="answer"><span>Employee takes home</span><strong>{cash(r.net)}</strong><small>{cash(r.gross)} − {cash(r.totalDeductions)}</small></div>
           <div className="answer company"><span>Company pays in total</span><strong>{cash(r.employerCost)}</strong><small>{cash(r.gross)} + {cash(top)}</small></div>
-          <div className="actions"><Link className="button plain" href={`/print/${run}?only=${id}`}>Payslip</Link><Link className="button plain" href={`/payroll/${run}/${id}`}>Claims and deductions</Link></div>
+          <div className="actions"><Link className="button plain" href={`/print/${run}?only=${id}`}>Payslip</Link></div>
         </section>
       </div>
     </details>

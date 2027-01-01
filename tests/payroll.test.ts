@@ -95,6 +95,15 @@ describe("PCB", () => {
     const r = run({ month: "2026-12-01", basic: 600000, employee: { ...emp, joinDate: "2024-01-01" }, ytd: { gross: 6600000, epf: 726000, pcb: 228250 } });
     expect([r.pcb, r.skbbk, r.errors.length]).toEqual([20750, 4465, 0]);
   });
+  test("benefit in kind is taxed but not paid", () => {
+    // 6,000 salary and 220.85 benefit all year: 74,650.20 - 4,000 - 9,000 = 61,650.20; tax 2,781.52; less 2,549.80 paid
+    const a = { month: "2026-12-01", basic: 600000, ytd: { gross: 6842935, epf: 726000, pcb: 254980 } };
+    const r = run({ ...a, benefitInKind: 22085 });
+    const without = run(a);
+    expect([r.pcb, r.taxable, r.gross]).toEqual([23175, 622085, 600000]);
+    expect(r.steps!.pcb).toBe("Income tax, with RM 220.85 benefit in kind");
+    for (const k of ["gross", "epfWages", "socsoWages", "epfEmployee", "employerCost", "earnings"] as const) expect(r[k]).toEqual(without[k]);
+  });
   test("nil at RM2,600", () => expect(pcb({ ...base, normal: 260000, normalEpf: 22000 })).toBe(0));
   test("RM10 threshold", () => {
     // RM3,915 x 12 - 2,640 - 12,000 = 32,340; tax 120.20 a year = 10.01 a month

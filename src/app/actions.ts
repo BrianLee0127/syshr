@@ -98,13 +98,16 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
     };
     if (!year && (opening.opening_gross || opening.opening_epf || opening.opening_pcb))
       throw new FormError("Enter the year for the earlier pay.");
+    const bikMonth = money(f, "bik_month", "Benefit in kind");
+    const bikYear = text(f, "bik_year");
+    if (bikMonth && !/^20\d\d$/.test(bikYear)) throw new FormError("Enter the year for the benefit in kind, such as 2027.");
     const row = {
       full_name: required(f, "full_name", "Name"), ic_no: ic,
       date_of_birth: date(f, "date_of_birth", "Date of birth"), nationality: text(f, "nationality"),
       join_date: join, resign_date: resign, epf_no: text(f, "epf_no"), socso_no: text(f, "socso_no") || ic, tax_no: text(f, "tax_no"),
       socso_category: Number(text(f, "socso_category")), skbbk: skbbk === "yes", marital_status: text(f, "marital_status"),
       spouse_working: text(f, "spouse_working") === "yes", children, ot_hours_per_day: hours(f, "ot_hours_per_day", "Usual OT hours a day") ?? 0, bank_name: text(f, "bank_name"), bank_account: text(f, "bank_account"),
-      ...opening,
+      ...opening, bik_year: bikMonth ? Number(bikYear) : null, bik_month: bikMonth,
     };
     const s = await db();
     if (id) {
