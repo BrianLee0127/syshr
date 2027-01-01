@@ -17,9 +17,9 @@ export default async function Runs() {
       <div className="home">
       <div className="card">
         <h2>Start a month</h2>
-        <Form action={createRun} submit="Create payroll" className="row">
+        <Form action={createRun} submit="Next: days and overtime" className="row">
           <label>Month<input type="month" name="month" required /></label>
-          <label>Days worked<input name="otDays" inputMode="decimal" defaultValue={26} required /><small>Used for overtime. For example, 25 if there was one public holiday.</small></label>
+          <label>Days worked<input name="otDays" inputMode="decimal" defaultValue={26} required /><small>For example, 25 if there was one public holiday. You can change it for each employee next.</small></label>
         </Form>
       </div>
       <Stat icon="payroll" label="Net pay to staff" value={sum("net")} note={note} />

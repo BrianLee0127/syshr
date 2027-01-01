@@ -84,13 +84,14 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
       input,
       ytd,
     });
-    const blank = [!e.epf_no && "EPF", !e.socso_no && "SOCSO", !e.tax_no && "tax"].filter(Boolean);
+    const blank = [!e.epf_no && "EPF", !e.tax_no && "tax"].filter(Boolean);
     if (blank.length) result.warnings.push(`Missing ${blank.join(", ")} number.`);
     if (!worksIn(run.month, e)) result.errors.push("Not employed in this month. Use \"Update employee list\" to remove.");
-    const { employee_no, full_name, ic_no, epf_no, socso_no, tax_no, bank_name, bank_account } = e;
+    const { employee_no, full_name, ic_no, epf_no, tax_no, bank_name, bank_account } = e;
     return {
       id: r.id, employeeId: e.id, input, result,
-      who: { employee_no, full_name, ic_no, epf_no, socso_no, tax_no, bank_name, bank_account, company },
+      // PERKESO uses the IC number as the SOCSO number
+      who: { employee_no, full_name, ic_no, epf_no, socso_no: e.socso_no || ic_no, tax_no, bank_name, bank_account, company },
     };
   });
   return { run, slips: slips.sort(sort), notes };
