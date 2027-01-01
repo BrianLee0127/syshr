@@ -169,6 +169,8 @@ export function calculate(args: {
       normalEpf: epfAll.employee,
     });
 
+  if (tax > 0) warnings.push("PCB is due. Confirm the amount with LHDN's PCB calculator before paying.");
+
   const deductions: Line[] = [
     { label: "EPF (KWSP)", amount: epfAll.employee },
     { label: "SOCSO (PERKESO)", amount: s.employee },

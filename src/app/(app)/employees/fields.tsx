@@ -48,7 +48,8 @@ export function EmployeeFields({ e }: { e?: EmployeeRow }) {
         <label>Income tax no.<input name="tax_no" defaultValue={e?.tax_no} /></label>
         <label>Marital status<select name="marital_status" defaultValue={e?.marital_status ?? "single"}><option value="single">Single</option><option value="married">Married</option><option value="divorced_widowed">Divorced or widowed</option></select></label>
         <label>Spouse working?<select name="spouse_working" defaultValue={e?.spouse_working ? "yes" : "no"}><option value="no">No, or not married</option><option value="yes">Yes</option></select></label>
-        <label>Children claimed for tax<input type="number" min={0} max={30} name="children" defaultValue={e?.children ?? 0} /></label>
+        <label>Children claimed for tax<input type="number" min={0} max={30} name="children" defaultValue={e?.children ?? 0} />
+          <small>Count a child aged 18+ in a diploma or degree course, or a disabled child, as 4.</small></label>
       </div>
       <h2>Bank</h2>
       <div className="grid">

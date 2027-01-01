@@ -14,7 +14,7 @@ export type PcbInput = {
   normalEpf: number;
 };
 
-/** LHDN computerised method for resident employees. Returns sen.
+/** LHDN computerised method for resident employees, 2027 specification (1 January 2027). Returns sen.
  *  Covers regular monthly pay only; a bonus would need the additional remuneration formula. */
 export function pcb(i: PcbInput): number {
   const t = PCB_YEARS[i.year];
@@ -26,8 +26,8 @@ export function pcb(i: PcbInput): number {
   const reliefs =
     t.individual + (i.category === 2 ? t.spouse : 0) + (i.category === 1 ? 0 : i.children * t.child);
 
-  const k2Total = Math.min(k1 * n, t.epfCap - k - k1); // K2 x n
-  const chargeable = i.ytd.gross - k + (i.normal - k1) + (i.normal * n - k2Total) - reliefs;
+  const k2 = n ? Math.min(k1, Math.floor((t.epfCap - k - k1) / n)) : 0; // LHDN cuts K2 to whole sen
+  const chargeable = i.ytd.gross - k + (i.normal - k1) + ((i.normal - k2) * n) - reliefs;
   const annualTax = (p: number) => {
     const b = t.bands.findLast((x) => p > x.over);
     return b ? Math.max(0, ((p - b.over) * b.pct) / 100 + (i.category === 2 ? b.b2 : b.b)) : 0;

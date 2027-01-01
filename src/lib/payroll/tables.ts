@@ -1,8 +1,6 @@
 // Statutory rates. All money is integer sen.
 //
-// EPF, SOCSO, SKBBK and EIS are checked band by band against the official tables in tests/official.
-// Tables still to be checked against an official copy. Payslips stay marked provisional until this is empty.
-export const UNCHECKED_TABLES: string[] = ["PCB"];
+// EPF, SOCSO, SKBBK, EIS and the PCB rates are checked against the official tables in tests/official.
 
 const RM = 100;
 
@@ -126,7 +124,7 @@ export const PCB_YEARS: Record<number, PcbYear> = {
       band(150000, 25, 21100),
       band(400000, 26, 83600),
       band(600000, 28, 135600),
-      band(2000000, 30, 527600),
+      band(1000000, 30, 247600),
     ],
   },
 };

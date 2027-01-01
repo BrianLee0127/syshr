@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { PrintButton } from "../../form";
 import { loadRun } from "@/lib/data";
 import { fullIc, monthName, rm } from "@/lib/format";
-import { UNCHECKED_TABLES } from "@/lib/payroll/tables";
 import type { Line } from "@/lib/payroll/engine";
 
 const Rows = ({ title, lines, total, sum }: { title: string; lines: Line[]; total: string; sum: number }) => (
@@ -43,7 +42,6 @@ export default async function Print({ params }: { params: Promise<{ id: string }
           </div>
           <div className="net"><span>Net pay</span><span>RM {rm(r.net)}</span></div>
           <Rows title="Employer contributions (RM)" lines={r.employer} total="Total" sum={r.employerCost - r.gross} />
-          {UNCHECKED_TABLES.length > 0 && <p className="error">Provisional: {UNCHECKED_TABLES.join(" and ")} not yet checked against the official table.</p>}
         </section>
       ))}
     </>

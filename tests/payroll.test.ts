@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { EMPTY_INPUT, calculate, daysEmployed, overtimePay, workingDays, type Employee } from "@/lib/payroll/engine";
 import { NO_YTD, pcb } from "@/lib/payroll/pcb";
-import { eis, epf, skbbk, socso } from "@/lib/payroll/tables";
+import { PCB_YEARS, eis, epf, skbbk, socso } from "@/lib/payroll/tables";
 
 const emp: Employee = {
   dateOfBirth: "1996-05-10", joinDate: "2024-01-01", resignDate: null, socsoCategory: 1,
@@ -75,6 +75,16 @@ test("official EIS table (Act 800), every band", () => {
 
 describe("PCB", () => {
   const base = { year: 2027, month: 1, category: 1 as const, children: 0, ytd: NO_YTD };
+  test("LHDN 2027 Table 1", () => {
+    const rows = readFileSync(new URL("./official/pcb-table1-2027.csv", import.meta.url), "utf8").trim().split("\n").slice(1);
+    expect(PCB_YEARS[2027].bands.map((b) => [b.over / 100, b.pct, b.b / 100, b.b2 / 100].join())).toEqual(rows);
+  });
+  test("LHDN 2027 worked example, January and February: RM95.00 each", () => {
+    // married, wife working, 3 children, RM5,500, EPF RM605
+    const lhdn = { ...base, category: 3 as const, children: 3, normal: 550000, normalEpf: 60500 };
+    expect(pcb(lhdn)).toBe(9500);
+    expect(pcb({ ...lhdn, month: 2, ytd: { gross: 550000, epf: 60500, pcb: 9500 } })).toBe(9500);
+  });
   test("nil at RM2,600", () => expect(pcb({ ...base, normal: 260000, normalEpf: 22000 })).toBe(0));
   test("RM10 threshold", () => {
     // RM3,915 x 12 - 2,640 - 12,000 = 32,340; tax 120.20 a year = 10.01 a month
@@ -130,7 +140,10 @@ describe("overtime", () => {
     expect([workingDays("2027-01-01"), workingDays("2027-07-01")]).toEqual([26, 27]);
     expect(run({ employee: ot, otDays: 27 }).warnings).toHaveLength(1);
     expect(run({ employee: ot, otDays: 27, month: "2027-07-01" }).warnings).toEqual([]);
-    expect(run({ employee: { ...emp, otHoursPerDay: 5 } }).warnings).toHaveLength(1);
+    const heavy = run({ employee: { ...emp, otHoursPerDay: 5 } }); // RM4,000 gross, so PCB is due too
+    expect(heavy.warnings.join()).toContain("104 hours");
+    expect(heavy.pcb).toBeGreaterThan(0);
+    expect(heavy.warnings.join()).toContain("PCB is due");
   });
 });
 

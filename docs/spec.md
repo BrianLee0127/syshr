@@ -16,7 +16,7 @@ Built: employees, payroll run, EPF, SOCSO, SKBBK, EIS, PCB, payslips, summary. O
 
 Where the build differs from the sections below:
 
-- Statutory rates live in `src/lib/payroll/tables.ts` with effective dates, not in database tables. EPF, SOCSO, SKBBK and EIS match every band of the official tables (copies in `tests/official`). PCB is provisional; the app shows a warning until it is checked.
+- Statutory rates live in `src/lib/payroll/tables.ts` with effective dates, not in database tables. EPF, SOCSO, SKBBK and EIS match every band of the official tables (copies in `tests/official`). PCB follows the LHDN 2027 specification, including its Table 1 and its January and February worked examples.
 - Payslips are printed or saved as PDF from the browser. The summary is a CSV file that Excel opens.
 - The 26 days and 7.5 hours are fixed in the calculation. Days worked are keyed in each month.
 - **Removed at your request:** allowances, bonus, unpaid leave, zakat and CP38. Ignore them where the sections below mention them.
@@ -111,11 +111,12 @@ PCB = ((P - M) x R + B - (Z + X)) / (n + 1)
 
 P is projected annual chargeable income: pay and EPF so far, this month, and this month projected over the remaining months, less reliefs. M, R and B come from LHDN's Table 1; Z is zakat paid, X is PCB already paid, n is months remaining. **[V]**
 
-- 2027 changes, per secondary guides **[V]**: individual relief RM9,000 to RM12,000; rates between RM70,001 and RM150,000 down one point.
-- Overtime is treated as normal monthly remuneration **[V]**. Bonus uses the additional remuneration formula.
+- 2027 changes: individual relief RM9,000 to RM12,000; rates between RM70,001 and RM150,000 down one point; the 30% rate starts at RM1,000,000.
+- Overtime is treated as normal monthly remuneration. LHDN's document does not name overtime. Occasional extra OT could be argued to be additional remuneration, which needs a second formula; it makes no difference while yearly tax is zero.
+- LHDN asks employers who build their own payroll software to have it verified. This has not been done, so the system tells the boss to confirm any PCB above zero with LHDN's calculator.
 - Optional reliefs (including SOCSO/EIS) apply only when the employee claims them on form TP1.
 - Mid-year joiners: enter prior employer's year-to-date pay, EPF and PCB (form TP3).
-- Round up to the nearest 5 sen; an amount below RM10 is not deducted **[V]**.
+- Round up to the nearest 5 sen; an amount below RM10 is not deducted.
 - Non-residents: flat 30% **[V]**.
 - The boss can add zakat and CP38 deductions.
 
@@ -142,7 +143,7 @@ January 2027. Citizen, 30, single; RM2,000 basic; 26 days with 1.5 OT hours; SKB
 | Employer: EPF 260.00 + SOCSO 44.65 + EIS 5.10 | 309.75 |
 | **Total employer cost** | **2,909.75** |
 
-With SKBBK set to no, net pay is RM2,362.15. PCB is provisional **[V]**.
+With SKBBK set to no, net pay is RM2,362.15. 
 
 Other required tests: 27-day month; part-month join and resign; warning at age 60; SKBBK yes and no; wages at band edges and above RM6,000; heavy OT month triggering PCB; salary change between months.
 
@@ -200,4 +201,4 @@ The official sites could not be opened from the build environment. Figures here 
 
 **Waiting on you:**
 
-1. The LHDN 2027 PCB specification.
+Nothing for the calculation. All statutory documents have been received.
