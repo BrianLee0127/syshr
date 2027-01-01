@@ -115,6 +115,18 @@ export function bikOn(bik: Bik[], month: string) {
   return { amount: current ? line!.amount : 0, expired: !current && !!line?.amount };
 }
 
+/** Pay for one month of the year that was not run here, in sen. */
+export type EarlierMonth = { month: number; gross: number; bik: number; epf: number; pcb: number };
+/** Year-to-date from those months, for a payroll month. Months already run here (numbers in `ran`) are not counted twice. */
+export function earlierPay(months: EarlierMonth[], month: string, ran: number[]): Ytd {
+  const ytd = { gross: 0, epf: 0, pcb: 0 };
+  for (const m of months) {
+    if (m.month >= Number(month.slice(5, 7)) || ran.includes(m.month)) continue;
+    ytd.gross += m.gross + m.bik; ytd.epf += m.epf; ytd.pcb += m.pcb;
+  }
+  return ytd;
+}
+
 /** Calendar days employed in the month, counting join and resign dates. */
 export function daysEmployed(monthStart: string, join: string, resign: string | null) {
   const last = monthEnd(monthStart);

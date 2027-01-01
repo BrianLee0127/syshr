@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadRun, worksIn } from "@/lib/data";
-import { FormError, date, hours, money, month, required, text } from "@/lib/format";
+import { FormError, MONTHS, date, hours, money, month, required, text } from "@/lib/format";
 import type { PayInput } from "@/lib/payroll/engine";
 import { PCB_YEARS } from "@/lib/payroll/tables";
 import { db } from "@/lib/supabase";
@@ -89,15 +89,22 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
     const join = date(f, "join_date", "Join date");
     const resign = text(f, "resign_date") ? date(f, "resign_date", "Resign date") : null;
     if (resign && resign < join) throw new FormError("Resign date is before the join date.");
-    const year = text(f, "opening_year");
-    if (year && !/^20\d\d$/.test(year)) throw new FormError("Year for earlier pay is not valid.");
-    const opening = {
-      opening_year: year ? Number(year) : null,
-      opening_gross: money(f, "opening_gross", "Earlier taxable pay"), opening_bik: money(f, "opening_bik", "Earlier benefit in kind"), opening_epf: money(f, "opening_epf", "Earlier EPF"),
-      opening_pcb: money(f, "opening_pcb", "Earlier PCB"),
+    const numbers = f.getAll("earlierMonth").map(Number);
+    if (numbers.some((m, i) => !Number.isInteger(m) || m < 1 || m > 12 || numbers.indexOf(m) !== i)) throw new FormError("Earlier pay: the months are not valid.");
+    const months = numbers.map((m, i) => {
+      const cell = (k: string, name: string) => {
+        const one = new FormData();
+        one.set("v", f.getAll(`earlier_${k}`)[i] ?? "");
+        return money(one, "v", `Earlier pay, ${MONTHS[m - 1]} ${name}`);
+      };
+      return { month: m, gross: cell("gross", "gross pay"), bik: cell("bik", "BIK"), epf: cell("epf", "EPF"), pcb: cell("pcb", "PCB") };
+    });
+    const year = text(f, "earlierYear");
+    if (months.length && !/^20\d\d$/.test(year)) throw new FormError("Enter the year for the earlier pay, such as 2026.");
+    // Older totals are left alone until the month table replaces them
+    const opening = text(f, "earlierKeep") ? {} : {
+      opening_year: months.length ? Number(year) : null, opening_months: months, opening_gross: 0, opening_epf: 0, opening_pcb: 0,
     };
-    if (!year && (opening.opening_gross || opening.opening_bik || opening.opening_epf || opening.opening_pcb))
-      throw new FormError("Enter the year for the earlier pay.");
     const amounts = f.getAll("bikAmount");
     const bik = f.getAll("bikFrom").map((from, i) => {
       const line = new FormData();
@@ -106,7 +113,7 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
       return { from: date(line, "from", "Benefit in kind effective date"), amount: money(line, "amount", "Benefit in kind amount") };
     }).sort((a, b) => a.from.localeCompare(b.from));
     if (new Set(bik.map((b) => b.from.slice(0, 7))).size < bik.length) throw new FormError("Benefit in kind: use one line for each month.");
-    const row = {
+    const row: Record<string, unknown> = {
       full_name: required(f, "full_name", "Name"), ic_no: ic,
       date_of_birth: date(f, "date_of_birth", "Date of birth"), nationality: text(f, "nationality"),
       join_date: join, resign_date: resign, epf_no: text(f, "epf_no"), socso_no: text(f, "socso_no") || ic, tax_no: text(f, "tax_no"),

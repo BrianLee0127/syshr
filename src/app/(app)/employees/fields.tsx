@@ -1,11 +1,11 @@
 "use client";
 import { BikFields } from "./bik";
+import { EarlierFields } from "./earlier";
 import { useState } from "react";
 import type { EmployeeRow } from "@/lib/data";
 import { USUAL_OT_HOURS_PER_DAY } from "@/lib/payroll/engine";
 
 const digits = (v: string) => v.replace(/\D/g, "");
-const amount = (sen?: number) => (sen ? (sen / 100).toFixed(2) : "");
 
 /** Birth date from the first six IC digits; the century is the latest one that is not in the future. */
 function dobFromIc(ic: string) {
@@ -67,17 +67,7 @@ export function EmployeeFields({ e }: { e?: EmployeeRow }) {
         <label>Account no.<input name="bank_account" defaultValue={e?.bank_account} /></label>
       </div>
       <BikFields bik={e?.bik ?? []} />
-      <h2>Earlier pay this year, not run in this system</h2>
-      <p className="soft">For a new joiner, or if you start using this system mid-year. Needed for PCB. Otherwise leave blank.</p>
-      <div className="grid">
-        <label>Year<input name="opening_year" inputMode="numeric" defaultValue={e?.opening_year ?? ""} /></label>
-        <label>Taxable pay (RM)<input name="opening_gross" inputMode="decimal" defaultValue={amount(e?.opening_gross)} />
-          <small>Total gross pay for those months, without benefit in kind.</small></label>
-        <label>Benefit in kind (RM)<input name="opening_bik" inputMode="decimal" defaultValue={amount(e?.opening_bik)} />
-          <small>Total for those months, such as 220.85 x 11 = 2,429.35.</small></label>
-        <label>Employee EPF (RM)<input name="opening_epf" inputMode="decimal" defaultValue={amount(e?.opening_epf)} /></label>
-        <label>PCB paid (RM)<input name="opening_pcb" inputMode="decimal" defaultValue={amount(e?.opening_pcb)} /></label>
-      </div>
+      <EarlierFields e={e} />
     </>
   );
 }

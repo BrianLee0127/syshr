@@ -3,5 +3,6 @@
 alter table employees add column bik jsonb not null default '[]' check (jsonb_typeof(bik) = 'array');
 update employees set bik = jsonb_build_array(jsonb_build_object('from', bik_year || '-01-01', 'amount', bik_month))
   where bik_month > 0 and bik_year is not null;
--- Benefit in kind for the months of opening_year that were not run here, in total. opening_gross excludes it.
-alter table employees add column opening_bik bigint not null default 0 check (opening_bik >= 0);
+-- Earlier pay month by month: [{"month": 1, "gross": 600000, "bik": 22085, "epf": 66000, "pcb": 23180}], in sen, for opening_year.
+-- When filled in it is used instead of the opening_gross, opening_epf and opening_pcb totals.
+alter table employees add column opening_months jsonb not null default '[]' check (jsonb_typeof(opening_months) = 'array');

@@ -1,4 +1,4 @@
-import { EMPTY_INPUT, bikOn, calculate, daysEmployed, monthEnd, type Bik, type PayInput, type PayResult } from "./payroll/engine";
+import { EMPTY_INPUT, bikOn, calculate, daysEmployed, earlierPay, monthEnd, type Bik, type EarlierMonth, type PayInput, type PayResult } from "./payroll/engine";
 import type { Ytd } from "./payroll/pcb";
 import { db, must } from "./supabase";
 
@@ -8,7 +8,7 @@ export type EmployeeRow = {
   epf_no: string; socso_no: string; tax_no: string; socso_category: 1 | 2; skbbk: boolean;
   marital_status: "single" | "married" | "divorced_widowed"; spouse_working: boolean; children: number; ot_hours_per_day: number;
   bank_name: string; bank_account: string; bik: Bik[]; opening_year: number | null;
-  opening_gross: number; opening_bik: number; opening_epf: number; opening_pcb: number;
+  opening_months: EarlierMonth[]; opening_gross: number; opening_epf: number; opening_pcb: number;
   salary_history: { id: string; effective_from: string; amount: number }[];
 };
 export type Run = {
@@ -62,10 +62,10 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
   const slips = rows.map((r) => {
     const e = emps.find((x) => x.id === r.employee_id)!;
     const open = e.opening_year === year;
-    const ytd: Ytd = {
-      gross: open ? e.opening_gross + e.opening_bik : 0, epf: open ? e.opening_epf : 0,
-      pcb: open ? e.opening_pcb : 0,
-    };
+    const ran = earlier.filter((x) => x.payslips.some((p) => p.employee_id === e.id)).map((x) => Number(x.month.slice(5, 7)));
+    const ytd: Ytd = !open ? { gross: 0, epf: 0, pcb: 0 }
+      : e.opening_months.length ? earlierPay(e.opening_months, run.month, ran)
+      : { gross: e.opening_gross, epf: e.opening_epf, pcb: e.opening_pcb };
     for (const p of earlier.flatMap((x) => x.payslips)) {
       if (p.employee_id !== e.id || !p.result) continue;
       ytd.gross += p.result.taxable; ytd.epf += p.result.epfEmployee;
