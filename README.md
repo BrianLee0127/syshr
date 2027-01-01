@@ -25,6 +25,10 @@ insert into admins select id from auth.users where email = 'boss@example.com';
 
 On a hosted project also turn off "Allow new users to sign up". A user who is not in `admins` cannot see or change anything.
 
+## Put it online (Vercel)
+
+Import this repository in Vercel and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the Supabase project. `vercel.json` runs it in Singapore, next to the database.
+
 ## Where things are
 
 - `src/lib/payroll/tables.ts`: statutory rates. Update these when rates change. PCB needs a new entry each year.
