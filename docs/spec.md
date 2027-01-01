@@ -103,7 +103,7 @@ About 0.2% each from employer and employee, by band table, ceiling RM6,000.
 
 ### 5.5 PCB
 
-Use LHDN's computerised method, 2027 specification, for resident employees:
+Use LHDN's computerised method, 2026 or 2027 specification by payroll year, for resident employees:
 
 ```
 PCB = ((P - M) x R + B - (Z + X)) / (n + 1)

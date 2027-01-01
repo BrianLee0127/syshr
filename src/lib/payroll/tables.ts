@@ -114,6 +114,23 @@ export type PcbYear = {
 const band = (over: number, pct: number, b: number, b2 = b) => ({ over: over * RM, pct, b: b * RM, b2: b2 * RM });
 
 export const PCB_YEARS: Record<number, PcbYear> = {
+  2026: {
+    individual: 9000 * RM,
+    spouse: 4000 * RM,
+    child: 2000 * RM,
+    epfCap: 4000 * RM,
+    bands: [
+      band(5000, 1, -400, -800),
+      band(20000, 3, -250, -650),
+      band(35000, 6, 600),
+      band(50000, 11, 1500),
+      band(70000, 19, 3700),
+      band(100000, 25, 9400),
+      band(400000, 26, 84400),
+      band(600000, 28, 136400),
+      band(2000000, 30, 528400),
+    ],
+  },
   2027: {
     individual: 12000 * RM,
     spouse: 4000 * RM,
