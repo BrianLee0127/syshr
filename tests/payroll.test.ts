@@ -8,7 +8,7 @@ const emp: Employee = {
   skbbk: true, maritalStatus: "single", spouseWorking: false, children: 0, otHoursPerDay: 0,
 };
 const run = (o: Partial<Parameters<typeof calculate>[0]> = {}) =>
-  calculate({ month: "2027-01-01", employee: emp, basic: 200000, publicHolidays: 0, input: EMPTY_INPUT, ...o });
+  calculate({ month: "2027-01-01", employee: emp, basic: 200000, otDays: 26, input: EMPTY_INPUT, ...o });
 
 describe("contribution tables match published amounts", () => {
   test.each([
@@ -75,20 +75,18 @@ describe("overtime", () => {
     expect([r.net, r.employerCost]).toEqual([234300, 290975]);
     expect(r.warnings).toEqual([]);
   });
-  test("one public holiday: 25 days", () => {
-    const r = run({ employee: ot, publicHolidays: 1 });
-    expect([r.otHours, r.gross]).toEqual([37.5, 257692]);
+  test("25 days for everyone, or for one employee", () => {
+    expect(run({ employee: ot, otDays: 25 }).gross).toBe(257692);
+    expect(run({ employee: ot, input: { ...EMPTY_INPUT, otDays: 25 } }).gross).toBe(257692);
+    expect(run({ employee: ot, input: { ...EMPTY_INPUT, otDays: 0 } }).gross).toBe(200000);
   });
-  test("keyed-in hours replace the usual hours, including zero", () => {
-    expect(run({ employee: ot, input: { ...EMPTY_INPUT, otHours: 37.5 } }).gross).toBe(257692);
-    expect(run({ employee: ot, input: { ...EMPTY_INPUT, otHours: 0 } }).gross).toBe(200000);
-  });
-  test("warnings: part month, 27-day month, over 104 hours", () => {
+  test("warnings: part month, more days than the month has, over 104 hours", () => {
     const part = run({ employee: { ...ot, joinDate: "2027-01-16" } });
-    expect([part.otHours, part.warnings.length]).toEqual([0, 1]);
+    expect([part.otDays, part.warnings.length]).toEqual([0, 1]);
     expect([workingDays("2027-01-01"), workingDays("2027-07-01")]).toEqual([26, 27]);
-    expect(run({ employee: ot, month: "2027-07-01" }).warnings[0]).toContain("27 days");
-    expect(run({ input: { ...EMPTY_INPUT, otHours: 105 } }).warnings).toHaveLength(1);
+    expect(run({ employee: ot, otDays: 27 }).warnings).toHaveLength(1);
+    expect(run({ employee: ot, otDays: 27, month: "2027-07-01" }).warnings).toEqual([]);
+    expect(run({ employee: { ...emp, otHoursPerDay: 5 } }).warnings).toHaveLength(1);
   });
 });
 

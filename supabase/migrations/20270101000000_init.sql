@@ -56,7 +56,7 @@ create table salary_history (
 create table payroll_runs (
   id uuid primary key default gen_random_uuid(),
   month date not null unique check (extract(day from month) = 1),
-  public_holidays int not null default 0 check (public_holidays between 0 and 9),
+  ot_days numeric(3, 1) not null default 26 check (ot_days between 0 and 31),
   status text not null default 'draft' check (status in ('draft', 'finalised')),
   finalised_at timestamptz,
   reopen_log jsonb not null default '[]'

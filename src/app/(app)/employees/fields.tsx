@@ -33,7 +33,7 @@ export function EmployeeFields({ e }: { e?: EmployeeRow }) {
         {e ? <label>Resign date<input type="date" name="resign_date" defaultValue={e.resign_date ?? ""} /></label>
           : <label>Basic salary (RM a month)<input name="basic" inputMode="decimal" required /></label>}
         <label>Usual OT hours a day<input name="ot_hours_per_day" inputMode="decimal" defaultValue={e?.ot_hours_per_day ?? USUAL_OT_HOURS_PER_DAY} />
-          <small>Multiplied by 26 days less public holidays. Use 0 for no OT.</small></label>
+          <small>Multiplied by the days worked each month. Use 0 for no OT.</small></label>
       </div>
       <h2>Statutory</h2>
       <div className="grid">

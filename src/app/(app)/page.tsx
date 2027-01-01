@@ -14,7 +14,7 @@ export default async function Runs() {
         <h2>Start a month</h2>
         <Form action={createRun} submit="Create payroll" className="row">
           <label>Month<input type="month" name="month" required /></label>
-          <label>Public holidays not worked<input type="number" min={0} max={9} name="public_holidays" defaultValue={0} required /><small>Count Monday to Saturday only.</small></label>
+          <label>Days worked<input name="otDays" inputMode="decimal" defaultValue={26} required /><small>Used for overtime. For example, 25 if there was one public holiday.</small></label>
         </Form>
       </div>
       <div className="card">

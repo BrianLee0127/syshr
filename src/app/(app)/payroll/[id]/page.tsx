@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteRun, finaliseRun, reopenRun, savePublicHolidays, updateEmployeeList } from "../../../actions";
+import { deleteRun, finaliseRun, reopenRun, saveDays, updateEmployeeList } from "../../../actions";
 import { Form } from "../../../form";
 import { loadRun } from "@/lib/data";
 import { monthName, rm } from "@/lib/format";
-import { OT_DIVISOR_DAYS, type PayResult } from "@/lib/payroll/engine";
+import type { PayResult } from "@/lib/payroll/engine";
 
 const COLS: [string, (r: PayResult) => number][] = [
-  ["OT hours", (r) => r.otHours * 100], ["Gross", (r) => r.gross], ["EPF", (r) => r.epfEmployee], ["SOCSO", (r) => r.socsoEmployee], ["SKBBK", (r) => r.skbbk],
+  ["OT days", (r) => r.otDays], ["Gross", (r) => r.gross], ["EPF", (r) => r.epfEmployee], ["SOCSO", (r) => r.socsoEmployee], ["SKBBK", (r) => r.skbbk],
   ["EIS", (r) => r.eisEmployee], ["PCB", (r) => r.pcb], ["Other", (r) => r.totalDeductions - r.epfEmployee - r.socsoEmployee - r.skbbk - r.eisEmployee - r.pcb],
   ["Net pay", (r) => r.net], ["Employer cost", (r) => r.employerCost],
 ];
@@ -39,11 +39,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       {slips.flatMap((s) => s.result.warnings.map((m) => <div key={s.id + m} className="notice">{s.who.full_name}: {m}</div>))}
       <div className="card">
         {draft ? (
-          <Form action={savePublicHolidays.bind(null, id)} submit="Save" className="row">
-            <label>Public holidays not worked<input key={run.public_holidays} type="number" min={0} max={9} name="public_holidays" defaultValue={run.public_holidays} required /><small>Count Monday to Saturday only.</small></label>
+          <Form action={saveDays.bind(null, id)} submit="Save days" className="row">
+            <label>Days worked this month<input key={run.ot_days} name="otDays" inputMode="decimal" defaultValue={run.ot_days} required /><small>Used for everyone&apos;s overtime. To change one person, click their name.</small></label>
           </Form>
-        ) : <p>Public holidays not worked: {run.public_holidays}</p>}
-        <span className="soft">Usual overtime is for {OT_DIVISOR_DAYS - run.public_holidays} days ({OT_DIVISOR_DAYS} less public holidays).</span>
+        ) : <p>Days worked: {run.ot_days}</p>}
       </div>
       <div className="card scroll">
         <table>
@@ -51,10 +50,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           <tbody>{slips.map((s) => (
             <tr key={s.id}>
               <td><Link href={`/payroll/${id}/${s.id}`}>{s.who.full_name}</Link></td>
-              {COLS.map(([l, f]) => <td key={l} className="num">{rm(f(s.result))}</td>)}
+              {COLS.map(([l, f]) => <td key={l} className="num">{l === "OT days" ? s.result.otDays : rm(f(s.result))}</td>)}
             </tr>
           ))}</tbody>
-          <tfoot><tr><td>Total</td>{COLS.map(([l, f]) => <td key={l} className="num">{rm(sum(f))}</td>)}</tr></tfoot>
+          <tfoot><tr><td>Total</td>{COLS.map(([l, f]) => <td key={l} className="num">{l === "OT days" ? "" : rm(sum(f))}</td>)}</tr></tfoot>
         </table>
       </div>
       <div className="card">

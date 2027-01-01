@@ -15,14 +15,14 @@ export type Employee = {
 
 /** What the boss keys in for one employee for one month. Money in sen. */
 export type PayInput = {
-  /** null: usual hours a day x (26 - public holidays) */
-  otHours: number | null;
+  /** null: same days as everyone else this month */
+  otDays: number | null;
   reimbursement: number;
   deductionLabel: string;
   deduction: number;
 };
 export const EMPTY_INPUT: PayInput = {
-  otHours: null, reimbursement: 0, deductionLabel: "", deduction: 0,
+  otDays: null, reimbursement: 0, deductionLabel: "", deduction: 0,
 };
 
 // How each kind of pay is treated.
@@ -41,7 +41,7 @@ export type PayResult = {
   totalDeductions: number;
   net: number;
   employerCost: number;
-  otHours: number;
+  otDays: number;
   epfWages: number;
   socsoWages: number;
   /** Taxable pay and EPF for next month's year-to-date. */
@@ -99,7 +99,7 @@ export function calculate(args: {
   month: string; // first day, YYYY-MM-01
   employee: Employee;
   basic: number | null; // monthly basic in force
-  publicHolidays: number; // days not worked this month
+  otDays: number; // days worked with overtime this month, for everyone
   input: PayInput;
   ytd?: Ytd;
 }): PayResult {
@@ -119,14 +119,14 @@ export function calculate(args: {
 
   add("basic", "Basic salary", Math.round((basic * employed) / total), employed < total ? `${employed} of ${total} days` : undefined);
 
-  // In a part month the usual hours would be too many, so they must be keyed in.
+  // In a part month everyone else's days would be too many, so they must be keyed in.
   const fullMonth = employed === total;
-  const otHours = input.otHours ?? (fullMonth ? e.otHoursPerDay * (OT_DIVISOR_DAYS - args.publicHolidays) : 0);
-  add("overtime", "Overtime", overtimePay(basic, otHours), `${otHours} hours x ${OT_RATE}`);
-  if (input.otHours === null && e.otHoursPerDay > 0) {
-    if (!fullMonth) warnings.push("Part month: key in the overtime hours. None are included yet.");
-    else if (workingDays(month) > OT_DIVISOR_DAYS)
-      warnings.push(`This month has ${workingDays(month)} days from Monday to Saturday. If staff worked all of them except public holidays, increase the overtime hours.`);
+  const otDays = input.otDays ?? (fullMonth ? args.otDays : 0);
+  const otHours = otDays * e.otHoursPerDay;
+  add("overtime", "Overtime", overtimePay(basic, otHours), `${otDays} days x ${e.otHoursPerDay} hours`);
+  if (e.otHoursPerDay > 0) {
+    if (!fullMonth && input.otDays === null) warnings.push("Part month: key in the overtime days. None are included yet.");
+    if (otDays > workingDays(month)) warnings.push(`Overtime is for ${otDays} days, but this month has only ${workingDays(month)} days from Monday to Saturday.`);
   }
   if (otHours > MAX_OT_HOURS) warnings.push(`Overtime is above the legal limit of ${MAX_OT_HOURS} hours a month.`);
   add("reimbursement", "Reimbursement", input.reimbursement);
@@ -190,7 +190,7 @@ export function calculate(args: {
     totalDeductions,
     net,
     employerCost: gross + employer.reduce((t, l) => t + l.amount, 0),
-    otHours,
+    otDays,
     epfWages,
     socsoWages,
     taxable,

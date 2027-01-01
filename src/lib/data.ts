@@ -12,7 +12,7 @@ export type EmployeeRow = {
   salary_history: { id: string; effective_from: string; amount: number }[];
 };
 export type Run = {
-  id: string; month: string; public_holidays: number; status: "draft" | "finalised"; finalised_at: string | null;
+  id: string; month: string; ot_days: number; status: "draft" | "finalised"; finalised_at: string | null;
   reopen_log: { at: string; reason: string }[];
 };
 export type Company = { name: string; registration_no: string; address: string };
@@ -80,7 +80,7 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
         spouseWorking: e.spouse_working, children: e.children, otHoursPerDay: e.ot_hours_per_day,
       },
       basic: salaryOn(e, monthEnd(run.month)),
-      publicHolidays: run.public_holidays,
+      otDays: run.ot_days,
       input,
       ytd,
     });

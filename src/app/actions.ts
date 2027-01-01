@@ -127,14 +127,20 @@ async function syncEmployees(runId: string, m: string) {
   if (add.length) check((await s.from("payslips").insert(add.map((employee_id) => ({ run_id: runId, employee_id })))).error);
   if (drop.length) check((await s.from("payslips").delete().in("id", drop)).error);
 }
-function holidays(f: FormData) {
-  const v = text(f, "public_holidays") || "0";
-  if (!/^\d$/.test(v)) throw new FormError("Public holidays must be a whole number from 0 to 9.");
+function otDays(f: FormData) {
+  const v = text(f, "otDays");
+  if (!v) return null;
+  if (!/^\d{1,2}(\.5)?$/.test(v) || Number(v) > 31) throw new FormError("Days must be a whole or half number from 0 to 31.");
   return Number(v);
 }
-export async function savePublicHolidays(runId: string, _: State, f: FormData) {
+function requiredDays(f: FormData) {
+  const d = otDays(f);
+  if (d === null) throw new FormError("Key in the number of days.");
+  return d;
+}
+export async function saveDays(runId: string, _: State, f: FormData) {
   return attempt(async () => {
-    check((await (await db()).from("payroll_runs").update({ public_holidays: holidays(f) }).eq("id", runId).eq("status", "draft")).error);
+    check((await (await db()).from("payroll_runs").update({ ot_days: requiredDays(f) }).eq("id", runId).eq("status", "draft")).error);
     return { ok: "Saved." };
   });
 }
@@ -142,7 +148,7 @@ export async function createRun(_: State, f: FormData) {
   return attempt(async () => {
     const m = month(f, "month", "Month");
     if (!PCB_YEARS[Number(m.slice(0, 4))]) throw new FormError(`Tax tables are only loaded for ${Object.keys(PCB_YEARS).join(", ")}.`);
-    const { data, error } = await (await db()).from("payroll_runs").insert({ month: m, public_holidays: holidays(f) }).select("id").single();
+    const { data, error } = await (await db()).from("payroll_runs").insert({ month: m, ot_days: requiredDays(f) }).select("id").single();
     check(error);
     await syncEmployees(data!.id, m);
     return `/payroll/${data!.id}`;
@@ -163,7 +169,7 @@ export async function deleteRun(id: string, _: State, __: FormData) {
 export async function saveSlip(runId: string, slipId: string, _: State, f: FormData) {
   return attempt(async () => {
     const input: PayInput = {
-      otHours: hours(f, "otHours", "Overtime hours"),
+      otDays: otDays(f),
       reimbursement: money(f, "reimbursement", "Reimbursement"),
       deductionLabel: text(f, "deductionLabel"), deduction: money(f, "deduction", "Other deduction"),
     };
