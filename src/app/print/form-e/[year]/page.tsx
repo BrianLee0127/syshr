@@ -5,7 +5,7 @@ import { PrintButton } from "../../../form";
 import { BackToTop } from "../../../top";
 import { loadFormE } from "@/lib/data";
 import { registration } from "@/lib/format";
-import { JOB_STATUS, ready, ringgit } from "@/lib/payroll/form-e";
+import { JOB_STATUS, SOCSO_NOTE, ready, ringgit } from "@/lib/payroll/form-e";
 
 type Props = { params: Promise<{ year: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -46,7 +46,7 @@ export default async function FormEPrint({ params }: Props) {
           <table>
             <thead>
               <tr className="edge"><td colSpan={15}></td></tr>
-              <tr>{["No.", "Name", "Tax no. (TIN)", "IC no.", "Category", "Status", "Retirement / end of contract", "Tax borne by employer", "Children", "Child relief", "Total gross (with BIK)", "Benefits in kind", "EPF", "PCB", "SOCSO"].map((h, i) => <th key={h} className={i > 7 ? "num" : undefined}>{h}</th>)}</tr>
+              <tr>{["No.", "Name", "Tax no. (TIN)", "IC no.", "Category", "Status", "Retirement / end of contract", "Tax borne by employer", "Children", "Child relief", "Total gross (with BIK)", "Benefits in kind", "EPF", "PCB", "SOCSO"].map((h, i) => <th key={h} className={i > 7 ? "num" : undefined}>{h}{h === "SOCSO" && <small>({SOCSO_NOTE})</small>}</th>)}</tr>
               <tr className="nos">{["", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 17, 19, 22].map((n, i) => <th key={i} className={i > 7 ? "num" : undefined}>{n}</th>)}</tr>
             </thead>
             <tbody>{form.rows.map((r, i) => (

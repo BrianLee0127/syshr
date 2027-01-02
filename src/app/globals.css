@@ -42,6 +42,7 @@ button:hover, .button:hover { filter: brightness(.96); } button:disabled { opaci
 .back { display: inline-flex; align-items: center; gap: .2rem; min-height: 36px; margin-bottom: .4rem; font-weight: 600; text-decoration: none; }
 
 form > .tick { margin-bottom: 1.25rem; } .tick:has(+ :is(.bik, .earlier)) { margin-bottom: 0; }
+th small { display: block; font-size: .74rem; font-weight: 400; } .slip th small { font-size: .8em; }
 .tick { display: flex; align-items: center; gap: .55rem; min-height: 44px; font-weight: 600; color: var(--ink); cursor: pointer; } .tick input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--brand); } .entry > div > .tick { align-self: end; } .entry .advance { grid-column: 1 / -1; display: grid; grid-template-columns: 190px 190px; justify-content: end; gap: 1rem; padding: .9rem 1rem; border-radius: 14px; background: var(--bg); }
 .bik { margin-bottom: 1.25rem; } .bik table { max-width: 620px; margin-bottom: .75rem; } .bik :is(th, td) { padding: .3rem .6rem .3rem 0; border: 0; } .bik input { margin: 0; } .bik td:last-child { width: 1%; }
 .earlier { margin-bottom: 1.25rem; } .earlier table { margin: .5rem 0 .75rem; font-variant-numeric: tabular-nums; } .earlier :is(th, td) { padding: .3rem .6rem .3rem 0; border: 0; } .earlier input { margin: 0; } .earlier tbody th .plain { display: block; margin-top: .3rem; min-height: 0; padding: .3rem .6rem; font-size: .8rem; } .earlier tfoot :is(th, td) { padding-top: .7rem; border-top: 1px solid var(--line); font-weight: 700; } .earlier tfoot td { padding-left: .8rem; }
@@ -81,7 +82,7 @@ th { font-size: .82rem; font-weight: 600; color: var(--soft); } .num { text-alig
 @media screen and (max-width: 1120px) {
   .entry > div { grid-template-columns: 1fr 1fr 110px; } .entry .person { grid-column: 1 / -1; } .entry .advance { grid-template-columns: 1fr 1fr; }
   .stack, .stack tbody, .stack tfoot { display: block; } .stack thead { display: none; } .stack td:last-child { font-weight: 700; } .stack tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .45rem .9rem; padding: 1rem 0; border-bottom: 1px solid var(--line); } .stack tbody tr:first-child { padding-top: 0; } .stack > :last-child tr:last-child { border: 0; padding-bottom: 0; }
-  .stack td { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: 0; border: 0; } .stack td:first-child { grid-column: 1 / -1; margin-bottom: .3rem; } .stack td::before { content: attr(data-label); color: var(--soft); font-size: .8rem; font-weight: 500; } .stack td:first-child::before, .stack td:empty { display: none; }
+  .stack td { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: 0; border: 0; } .stack td:first-child { grid-column: 1 / -1; margin-bottom: .3rem; } .stack td::before { content: attr(data-label); color: var(--soft); font-size: .8rem; font-weight: 500; } .stack.amounts td:last-child { grid-column: 1 / -1; } .stack td:first-child::before, .stack td:empty { display: none; }
 }
 /* Phone. Written for screens only, so printing from a phone keeps the full layout. */
 @media screen and (max-width: 760px) {
