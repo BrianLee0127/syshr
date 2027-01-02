@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "../icons";
 
 const ITEMS: [string, string, IconName, (p: string) => boolean][] = [
-  ["/", "Payroll", "payroll", (p) => p === "/" || p.startsWith("/payroll")],
+  ["/", "Payroll", "payroll", (p) => p === "/" || p.startsWith("/payroll") || p.startsWith("/form-e")],
   ["/employees", "Employees", "people", (p) => p.startsWith("/employees")],
   ["/settings", "Settings", "settings", (p) => p.startsWith("/settings")],
 ];
