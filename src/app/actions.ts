@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { loadRun, worksIn } from "@/lib/data";
 import { FormError, MONTHS, date, hours, money, month, required, text } from "@/lib/format";
 import type { PayInput } from "@/lib/payroll/engine";
+import { sixtieth } from "@/lib/payroll/form-e";
 import { PCB_YEARS } from "@/lib/payroll/tables";
 import { db } from "@/lib/supabase";
 
@@ -97,7 +98,7 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
         one.set("v", f.getAll(`earlier_${k}`)[i] ?? "");
         return money(one, "v", `Earlier pay, ${MONTHS[m - 1]} ${name}`);
       };
-      return { month: m, gross: cell("gross", "gross pay"), bik: cell("bik", "BIK"), epf: cell("epf", "EPF"), pcb: cell("pcb", "PCB") };
+      return { month: m, gross: cell("gross", "gross pay"), socso: f.getAll("earlier_socso")[i] ? cell("socso", "SOCSO") : null, bik: cell("bik", "BIK"), epf: cell("epf", "EPF"), pcb: cell("pcb", "PCB") };
     });
     const year = text(f, "earlierYear");
     if (months.length && !/^20\d\d$/.test(year)) throw new FormError("Enter the year for the earlier pay, such as 2026.");
@@ -150,6 +151,32 @@ export async function saveSalary(id: string, _: State, f: FormData) {
     if (!amount) throw new FormError("Basic salary is required.");
     const row = { employee_id: id, effective_from: date(f, "from", "Effective date"), amount };
     check((await (await db()).from("salary_history").upsert(row, { onConflict: "employee_id,effective_from" })).error);
+    return { ok: "Saved." };
+  });
+}
+export async function saveFormE(year: number, _: State, f: FormData) {
+  return attempt(async () => {
+    const tin = text(f, "employer_tin").replace(/^E/i, "").replace(/[-\s]/g, "");
+    if (tin && !/^\d{10}$/.test(tin)) throw new FormError("The E number must have 10 digits, such as 0123456708.");
+    const s = await db();
+    const people = await s.from("employees").select("id, full_name, date_of_birth, children");
+    check(people.error);
+    const rows = people.data!.filter((e) => f.has(`status-${e.id}`)).map((e) => {
+      const row: Record<string, unknown> = { job_status: Number(text(f, `status-${e.id}`)) };
+      if (f.has(`end-${e.id}`)) {
+        const end = date(f, `end-${e.id}`, `${e.full_name}: Retirement or contract end`);
+        row.contract_end = end === sixtieth(e.date_of_birth) ? null : end; // stays right if the birth date is corrected
+        if (end < `${year}-01-01`) throw new FormError(`${e.full_name}: The retirement or contract end date is before ${year}.`);
+      }
+      if (f.has(`children-${e.id}`)) {
+        const n = Number(text(f, `children-${e.id}`));
+        if (!Number.isInteger(n) || n < 1 || n > 30) throw new FormError(`${e.full_name}: Number of children is not valid.`);
+        row.children_count = n === e.children ? null : n;
+      }
+      return { id: e.id as string, row };
+    });
+    check((await s.from("company").update({ employer_tin: tin }).eq("id", 1)).error);
+    for (const r of await Promise.all(rows.map(({ id, row }) => s.from("employees").update(row).eq("id", id)))) check(r.error);
     return { ok: "Saved." };
   });
 }

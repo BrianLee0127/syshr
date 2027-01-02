@@ -116,7 +116,7 @@ export function bikOn(bik: Bik[], month: string) {
 }
 
 /** Pay for one month of the year that was not run here, in sen. */
-export type EarlierMonth = { month: number; gross: number; bik: number; epf: number; pcb: number };
+export type EarlierMonth = { month: number; gross: number; bik: number; epf: number; pcb: number; /** employee's SOCSO, SKBBK and EIS, for Form E only. Missing or null: not keyed in */ socso?: number | null };
 /** Year-to-date from those months, for a payroll month. Months already run here (numbers in `ran`) are not counted twice. */
 export function earlierPay(months: EarlierMonth[], month: string, ran: number[]): Ytd {
   const ytd = { gross: 0, epf: 0, pcb: 0 };

@@ -1,4 +1,5 @@
 import { EMPTY_INPUT, bikOn, calculate, daysEmployed, earlierPay, monthEnd, type Bik, type EarlierMonth, type PayInput, type PayResult } from "./payroll/engine";
+import { formE, type YearRun } from "./payroll/form-e";
 import type { Ytd } from "./payroll/pcb";
 import { db, must } from "./supabase";
 
@@ -9,6 +10,7 @@ export type EmployeeRow = {
   marital_status: "single" | "married" | "divorced_widowed"; spouse_working: boolean; children: number; ot_hours_per_day: number;
   bank_name: string; bank_account: string; bik: Bik[]; opening_year: number | null;
   opening_months: EarlierMonth[]; opening_gross: number; opening_epf: number; opening_pcb: number;
+  job_status: number; contract_end: string | null; children_count: number | null;
   salary_history: { id: string; effective_from: string; amount: number }[];
 };
 export type Run = {
@@ -97,6 +99,25 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
     };
   });
   return { run, slips: slips.sort(sort), notes };
+}
+
+/** Years with payroll here that can be filed: over already, or with a December payroll. Latest first. */
+export async function formEYears() {
+  const runs = must(await (await db()).from("payroll_runs").select("month").order("month", { ascending: false })) as { month: string }[];
+  const now = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 4); // Malaysia
+  return [...new Set(runs.map((r) => r.month.slice(0, 4)))].filter((y) => y < now || runs.some((r) => r.month === `${y}-12-01`));
+}
+
+/** Form E for a year. null when the year is not valid. */
+export async function loadFormE(year: string) {
+  if (!/^20\d\d$/.test(year)) return null;
+  const s = await db();
+  const [employees, runs, company] = await Promise.all([
+    s.from("employees").select(EMPLOYEE_COLUMNS).then((r) => must(r) as EmployeeRow[]),
+    s.from("payroll_runs").select("month, status, payslips(employee_id, result)").gte("month", `${year}-01-01`).lte("month", `${year}-12-31`).order("month").then((r) => must(r) as YearRun[]),
+    s.from("company").select("*").single().then((r) => must(r) as Company & { employer_tin: string }),
+  ]);
+  return { form: formE(Number(year), employees, runs), company };
 }
 
 export const salaryOn = (e: Pick<EmployeeRow, "salary_history">, day: string) =>

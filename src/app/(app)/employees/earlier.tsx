@@ -3,9 +3,9 @@ import { useState } from "react";
 import type { EmployeeRow } from "@/lib/data";
 import { MONTHS, rm } from "@/lib/format";
 
-const COLUMNS = [["gross", "Gross pay"], ["bik", "BIK"], ["epf", "Employee EPF"], ["pcb", "PCB paid"]] as const;
+const COLUMNS = [["gross", "Gross pay"], ["bik", "BIK"], ["epf", "Employee EPF"], ["pcb", "PCB paid"], ["socso", "SOCSO"]] as const;
 type Line = Record<(typeof COLUMNS)[number][0], string>;
-const BLANK: Line = { gross: "", bik: "", epf: "", pcb: "" };
+const BLANK: Line = { gross: "", bik: "", epf: "", pcb: "", socso: "" };
 const shown = (sen: number) => (sen ? (sen / 100).toFixed(2) : "");
 const sen = (v: string) => Math.round(Number(v.replace(/,/g, "")) * 100) || 0;
 
@@ -19,7 +19,7 @@ export function EarlierFields({ e }: { e?: EmployeeRow }) {
   const [from, setFrom] = useState(saved[0]?.month ?? 1);
   const [to, setTo] = useState(saved.at(-1)?.month ?? 0);
   const [lines, setLines] = useState<Record<number, Line>>(() =>
-    Object.fromEntries(saved.map((m) => [m.month, { gross: shown(m.gross), bik: shown(m.bik), epf: shown(m.epf), pcb: shown(m.pcb) }])));
+    Object.fromEntries(saved.map((m) => [m.month, { gross: shown(m.gross), bik: shown(m.bik), epf: shown(m.epf), pcb: shown(m.pcb), socso: m.socso == null ? "" : (m.socso / 100).toFixed(2) }])));
   const months = to ? Array.from({ length: to - from + 1 }, (_, i) => from + i) : [];
   const line = (m: number) => lines[m] ?? BLANK;
   const tick = (checked: boolean) => { setOn(checked); setTotalsOnly(false); };
@@ -61,7 +61,7 @@ export function EarlierFields({ e }: { e?: EmployeeRow }) {
                 ))}</tbody>
                 <tfoot><tr><th scope="row">Total</th>{COLUMNS.map(([k, name]) => <td key={k} data-label={name}>{rm(months.reduce((t, m) => t + sen(line(m)[k]), 0))}</td>)}</tr></tfoot>
               </table>
-              <p className="soft">Gross pay is without BIK. Leave BIK, EPF or PCB blank if none.</p>
+              <p className="soft">Gross pay is without BIK. Leave BIK, EPF or PCB blank if none. SOCSO is the employee&apos;s SOCSO, SKBBK and EIS added together. It is for Borang E only and does not change PCB.</p>
             </>
           )}
         </div>

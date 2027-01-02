@@ -6,6 +6,7 @@ import { Icon, type IconName } from "../icons";
 const ITEMS: [string, string, IconName, (p: string) => boolean][] = [
   ["/", "Payroll", "payroll", (p) => p === "/" || p.startsWith("/payroll")],
   ["/employees", "Employees", "people", (p) => p.startsWith("/employees")],
+  ["/form-e", "Borang E", "form", (p) => p.startsWith("/form-e")],
   ["/settings", "Settings", "settings", (p) => p.startsWith("/settings")],
 ];
 export function Nav() {
