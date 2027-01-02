@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { saveFormE } from "../../../actions";
 import { Form } from "../../../form";
 import { BackToTop } from "../../../top";
-import { Person } from "../../parts";
+import { Person, Pill } from "../../parts";
 import { formEYears, loadFormE } from "@/lib/data";
 import { dayName, monthName, rm } from "@/lib/format";
-import { JOB_STATUS, LAYOUT_YEAR, ready } from "@/lib/payroll/form-e";
+import { JOB_STATUS, LAYOUT_YEAR, filingDates, filingState, ready } from "@/lib/payroll/form-e";
 
 const AMOUNTS = [["gross", "Gross"], ["bik", "BIK"], ["epf", "EPF"], ["pcb", "PCB"], ["socso", "SOCSO"]] as const;
 
@@ -19,6 +19,7 @@ export default async function FormEPage({ params }: { params: Promise<{ year: st
   const notes = form.rows.filter((r) => r.notes.length);
   const done = ready(form, company.employer_tin);
   const next = Number(year) + 1;
+  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // Malaysia
   const counts: [string, string, number | string][] = [
     ["A1", `Employees on 31 December ${year}`, form.atYearEnd], ["A2", "Employees with PCB", form.withPcb],
     ["A3", "New employees", form.joined], ["A4", "Employees who left", form.ceased],
@@ -76,13 +77,25 @@ export default async function FormEPage({ params }: { params: Promise<{ year: st
       </div>
 
       <div className="card">
+        <h2>When to submit</h2>
+        <table className="when">
+          <thead><tr><th>What</th><th>Opens</th><th>Last day</th><th>Today</th></tr></thead>
+          <tbody>{filingDates(Number(year)).map((d) => {
+            const state = filingState(d, today);
+            return <tr key={d.what}><th scope="row">{d.what}</th><td data-label="Opens">{dayName(d.opens)}</td><td data-label="Last day">{dayName(d.closes)}</td><td><Pill tone={state === "Open now" ? "good" : state === "Not open yet" ? "off" : "wait"}>{state}</Pill></td></tr>;
+          })}</tbody>
+        </table>
+        <p className="soft foot">{Number(year) === LAYOUT_YEAR ? "Dates are from LHDN's filing programme." : `These are the usual dates. LHDN confirms the dates for ${next} around the end of ${year}.`} If you miss the CP8D date, you can still upload the file in MyTax until 31 March {next}, with Borang E.</p>
+      </div>
+
+      <div className="card">
         <h2>How to submit</h2>
         {Number(year) !== LAYOUT_YEAR && <div className="notice">The file follows LHDN&apos;s {LAYOUT_YEAR} layout. Check that LHDN has not changed it for {year}.</div>}
         <ol>
           <li>Download the employee list file (CP8D).
             <div className="actions">{done ? <a className="button" href={`/form-e/${year}/file`} download>Download CP8D file</a> : <span className="soft">The button appears here when everything above is complete.</span>}</div></li>
-          <li>Sign in to MyTax (mytax.hasil.gov.my), then ezHASiL Services, then e-Data Praisi/e-CP8D, and upload the file. Do not rename it. Last day: 25 February {next}.</li>
-          <li>In MyTax, open e-Filing, then e-E, and fill in the Part A numbers from this page. Last day: 31 March {next}.</li>
+          <li>Sign in to MyTax (mytax.hasil.gov.my), then ezHASiL Services, then e-Data Praisi/e-CP8D, and upload the file. Do not rename it.</li>
+          <li>From 1 March {next}, open e-Filing in MyTax, then e-E, and fill in the Part A numbers from this page.</li>
         </ol>
         <p className="soft">LHDN only accepts Borang E online, so the printed copy is for your own records.</p>
       </div>

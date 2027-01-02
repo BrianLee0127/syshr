@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { EmployeeRow } from "@/lib/data";
 import { EMPTY_INPUT, calculate } from "@/lib/payroll/engine";
-import { cp8dLine, formE, monthList, ready, type FormERow, type YearRun } from "@/lib/payroll/form-e";
+import { cp8dLine, filingDates, filingState, formE, monthList, ready, type FormERow, type YearRun } from "@/lib/payroll/form-e";
 
 const person = (o: Partial<EmployeeRow> = {}): EmployeeRow => ({
   id: "a", full_name: "Ali bin Ahmad", ic_no: "730510125580", date_of_birth: "1973-05-10", nationality: "citizen", join_date: "2020-01-01", resign_date: null,
@@ -67,4 +67,10 @@ test("children follow PCB, with the real number when keyed in", () => {
   expect(row({ marital_status: "married", children: 2 })).toMatchObject({ category: 2, children: 2, relief: 400000 });
   expect(row({ children: 2 })).toMatchObject({ category: 1, children: 0, relief: 0 });
   expect(row({ date_of_birth: "1980-02-29" }).end).toBe("2040-02-29");
+});
+
+test("filing dates follow LHDN's programme, both days included", () => {
+  const [file, form] = filingDates(2026);
+  expect(["2026-12-31", "2027-01-01", "2027-02-25", "2027-02-26"].map((d) => filingState(file, d))).toEqual(["Not open yet", "Open now", "Open now", "Last day passed"]);
+  expect(["2027-02-28", "2027-03-01", "2027-03-31", "2027-04-01"].map((d) => filingState(form, d))).toEqual(["Not open yet", "Open now", "Open now", "Last day passed"]);
 });
