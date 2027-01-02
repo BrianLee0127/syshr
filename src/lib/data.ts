@@ -101,6 +101,13 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
   return { run, slips: slips.sort(sort), notes };
 }
 
+/** Years with payroll here that can be filed: over already, or with a December payroll. Latest first. */
+export async function formEYears() {
+  const runs = must(await (await db()).from("payroll_runs").select("month").order("month", { ascending: false })) as { month: string }[];
+  const now = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 4); // Malaysia
+  return [...new Set(runs.map((r) => r.month.slice(0, 4)))].filter((y) => y < now || runs.some((r) => r.month === `${y}-12-01`));
+}
+
 /** Form E for a year. null when the year is not valid. */
 export async function loadFormE(year: string) {
   if (!/^20\d\d$/.test(year)) return null;

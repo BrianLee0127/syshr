@@ -2,10 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { saveFormE } from "../../../actions";
 import { Form } from "../../../form";
-import { Icon } from "../../../icons";
 import { BackToTop } from "../../../top";
 import { Person } from "../../parts";
-import { loadFormE } from "@/lib/data";
+import { formEYears, loadFormE } from "@/lib/data";
 import { dayName, monthName, rm } from "@/lib/format";
 import { JOB_STATUS, LAYOUT_YEAR, ready } from "@/lib/payroll/form-e";
 
@@ -13,7 +12,7 @@ const AMOUNTS = [["gross", "Gross"], ["bik", "BIK"], ["epf", "EPF"], ["pcb", "PC
 
 export default async function FormEPage({ params }: { params: Promise<{ year: string }> }) {
   const { year } = await params;
-  const data = await loadFormE(year);
+  const [data, years] = await Promise.all([loadFormE(year), formEYears()]);
   if (!data) notFound();
   const { form, company } = data;
   const todo = form.rows.filter((r) => r.problems.length);
@@ -26,8 +25,8 @@ export default async function FormEPage({ params }: { params: Promise<{ year: st
   ];
   return (
     <>
-      <Link className="back" href="/"><Icon name="back" />Payroll</Link>
       <div className="between"><h1>Borang E {year}</h1><Link className="button plain" href={`/print/form-e/${year}`}>View or print</Link></div>
+      {years.length > 1 && <div className="tabs years">{years.map((y) => <Link key={y} href={`/form-e/${y}`} aria-current={y === year ? "page" : undefined}>{y}</Link>)}</div>}
 
       <div className="card">
         <h2>{done ? "Ready to submit" : "To complete first"}</h2>

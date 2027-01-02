@@ -11,9 +11,6 @@ export default async function Runs() {
   const latest = runs[0] && await loadRun(runs[0].id);
   const sum = (k: "net" | "employerCost") => (latest ? `RM ${rm(latest.slips.reduce((t, s) => t + s.result[k], 0))}` : "-");
   const note = latest ? monthName(latest.run.month) : "No payroll yet";
-  // A year can be filed once it is over, or once its December is here
-  const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // Malaysia
-  const years = [...new Set(runs.map((r) => r.month.slice(0, 4)))].filter((y) => y < today.slice(0, 4) || runs.some((r) => r.month === `${y}-12-01`));
   return (
     <>
       <h1>Payroll</h1>
@@ -38,13 +35,6 @@ export default async function Runs() {
           </table>
         )}
       </div>
-      {years.length > 0 && (
-        <div className="card">
-          <h2>Year end</h2>
-          <p className="soft">The yearly return to LHDN, with every employee&apos;s pay.</p>
-          <div className="actions">{years.map((y) => <Link key={y} className="button plain" href={`/form-e/${y}`}>Borang E {y}</Link>)}</div>
-        </div>
-      )}
     </>
   );
 }
