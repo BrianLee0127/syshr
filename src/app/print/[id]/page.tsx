@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "../../form";
+import { BackToTop } from "../../top";
 import { Picker } from "./picker";
 import { printUrl, type View } from "./url";
 import { loadRun, type Slip } from "@/lib/data";
@@ -49,6 +50,7 @@ export default async function Print({ params, searchParams }: { params: Promise<
         </section>
       ))}
       </div>
+      <BackToTop />
     </>
   );
 }

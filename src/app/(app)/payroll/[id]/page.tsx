@@ -8,6 +8,7 @@ import { loadRun } from "@/lib/data";
 import { monthName, cash, dayName } from "@/lib/format";
 import type { PayResult } from "@/lib/payroll/engine";
 import { statutory } from "@/lib/payroll/summary";
+import { BackToTop } from "../../../top";
 import { Advance } from "./advance";
 import { Pay } from "./pay";
 
@@ -98,6 +99,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         </div>
       )}
       {run.reopen_log.map((l) => <p key={l.at} className="soft">Reopened {l.at.slice(0, 10)}: {l.reason}</p>)}
+      <BackToTop />
     </>
   );
 }
