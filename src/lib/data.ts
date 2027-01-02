@@ -1,6 +1,7 @@
 import { EMPTY_INPUT, bikOn, calculate, daysEmployed, earlierPay, monthEnd, type Bik, type EarlierMonth, type PayInput, type PayResult } from "./payroll/engine";
 import { formE, type YearRun } from "./payroll/form-e";
 import type { Ytd } from "./payroll/pcb";
+import { PCB_YEARS } from "./payroll/tables";
 import { db, must } from "./supabase";
 
 export type EmployeeRow = {
@@ -53,6 +54,7 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
   ]);
 
   const notes: string[] = [];
+  if (!PCB_YEARS[year]) notes.push(`The PCB rates for ${year} are not in the system yet, so PCB cannot be worked out or checked here. Key in PCB for each employee, using LHDN's PCB calculator.`);
   if (earlier.some((r) => r.status === "draft"))
     notes.push("An earlier month is still a draft. Finalise it first, because PCB here depends on it.");
   const missing = Number(run.month.slice(5, 7)) - 1 - earlier.length;
