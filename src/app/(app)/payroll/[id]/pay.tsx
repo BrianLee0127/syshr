@@ -13,7 +13,7 @@ export function Pay({ slip: { id, who, result: r }, run, open }: { slip: Slip; r
   const rows: [string, number, string | undefined, number | null, string | undefined][] = [
     ["EPF", r.epfEmployee, s?.epf[0], r.epfEmployer, s?.epf[1]],
     ["SOCSO", r.socsoEmployee, s?.socso[0], r.socsoEmployer, s?.socso[1]],
-    ["SKBBK", r.skbbk, s?.skbbk, null, ""],
+    ["SKBBK (LINDUNG 24 Jam)", r.skbbk, s?.skbbk, null, ""],
     ["EIS", r.eisEmployee, s?.eis, r.eisEmployer, s?.eis],
     ["PCB", r.pcb, s?.pcb, null, ""],
     ["Other", other, "", null, ""],
@@ -38,7 +38,7 @@ export function Pay({ slip: { id, who, result: r }, run, open }: { slip: Slip; r
           <table>
             <thead><tr><th></th><th className="num">Employee</th><th className="num">Company</th></tr></thead>
             <tbody>
-              {rows.filter(([l, a]) => a || (!["SKBBK", "Other", "Advance"].includes(l))).map(([l, a, an, c, cn]) => (
+              {rows.filter(([l, a]) => a || (!["SKBBK (LINDUNG 24 Jam)", "Other", "Advance"].includes(l))).map(([l, a, an, c, cn]) => (
                 <tr key={l}><td>{l}</td><td className="num">{cash(a)}{an && <small>{an}</small>}</td><td className="num">{c === null ? "-" : cash(c)}{cn && <small>{cn}</small>}</td></tr>
               ))}
               <tr className="total"><td>Total</td><td className="num">{cash(r.totalDeductions)}</td><td className="num">{cash(top)}</td></tr>

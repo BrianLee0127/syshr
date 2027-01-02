@@ -20,7 +20,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   // Item, employee's part, company's part
   const pay: [string, number, number][] = [
     ["EPF", sum((r) => r.epfEmployee), sum((r) => r.epfEmployer)], ["SOCSO", sum((r) => r.socsoEmployee), sum((r) => r.socsoEmployer)],
-    ["SKBBK", sum((r) => r.skbbk), 0], ["EIS", sum((r) => r.eisEmployee), sum((r) => r.eisEmployer)], ["PCB", sum((r) => r.pcb), 0],
+    ["SKBBK (LINDUNG 24 Jam)", sum((r) => r.skbbk), 0], ["EIS", sum((r) => r.eisEmployee), sum((r) => r.eisEmployer)], ["PCB", sum((r) => r.pcb), 0],
   ];
   const statutory = pay.reduce((t, [, a, b]) => t + a + b, 0);
   return (
