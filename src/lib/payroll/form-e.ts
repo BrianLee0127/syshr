@@ -105,6 +105,13 @@ export function formE(year: number, employees: EmployeeRow[], runs: YearRun[]): 
 
 export const ready = (f: FormE, employerTin: string) => !!employerTin && f.rows.length > 0 && !f.drafts.length && f.rows.every((r) => !r.problems.length);
 
+/** When LHDN takes each part, from its filing programme for 2027 (published 30 December 2026). Later years are assumed to be the same. */
+export const filingDates = (year: number) => [
+  { what: "CP8D file", opens: `${year + 1}-01-01`, closes: `${year + 1}-02-25` },
+  { what: "Borang E (e-E)", opens: `${year + 1}-03-01`, closes: `${year + 1}-03-31` },
+];
+export const filingState = (d: { opens: string; closes: string }, today: string) => (today < d.opens ? "Not open yet" : today > d.closes ? "Last day passed" : "Open now");
+
 /** LHDN leaves the sen out of these columns, without rounding. */
 export const ringgit = (sen: number) => Math.floor(sen / 100);
 
