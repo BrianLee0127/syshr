@@ -19,7 +19,7 @@ export default async function Print({ params, searchParams }: { params: Promise<
   const query = await searchParams;
   const employer = query.employer !== "no";
   const only = slips.find((s) => s.id === query.only)?.id;
-  const vertical = query.layout === "vertical";
+  const vertical = query.layout !== "horizontal";
   const view: View = { only, employer, vertical };
   const tab = (label: string, change: Partial<View>) => {
     const to = printUrl(run.id, { ...view, ...change });
@@ -32,7 +32,7 @@ export default async function Print({ params, searchParams }: { params: Promise<
       <div className="toolbar noprint">
         <Link className="button plain" href={`/payroll/${run.id}`}>Back</Link>
         <Picker run={run.id} view={view} people={slips.map((s) => ({ id: s.id, name: s.who.full_name }))} />
-        <div className="tabs">{tab("Horizontal", { vertical: false })}{tab("Vertical", { vertical: true })}</div>
+        <div className="tabs">{tab("Vertical", { vertical: true })}{tab("Horizontal", { vertical: false })}</div>
         <div className="tabs">{tab("With employer part", { employer: true })}{tab("Without employer part", { employer: false })}</div>
         <PrintButton />
       </div>
