@@ -5,6 +5,8 @@ import { PCB_YEARS } from "./tables";
 
 /** The C.P.8D layout this follows. LHDN issues one each year. */
 export const LAYOUT_YEAR = 2026;
+/** What the SOCSO column adds up. */
+export const SOCSO_NOTE = "SOCSO + EIS + LINDUNG";
 export const JOB_STATUS = ["Management", "Permanent", "Contract", "Part time", "Intern", "Other"];
 
 export type YearRun = { month: string; status: "draft" | "finalised"; payslips: { employee_id: string; result: PayResult | null }[] };

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { EmployeeRow } from "@/lib/data";
 import { MONTHS, rm } from "@/lib/format";
+import { SOCSO_NOTE } from "@/lib/payroll/form-e";
 
 const COLUMNS = [["gross", "Gross pay"], ["bik", "BIK"], ["epf", "Employee EPF"], ["pcb", "PCB paid"], ["socso", "SOCSO"]] as const;
 type Line = Record<(typeof COLUMNS)[number][0], string>;
@@ -48,20 +49,20 @@ export function EarlierFields({ e }: { e?: EmployeeRow }) {
           {months.length > 0 && (
             <>
               <table>
-                <thead><tr><th>Month</th>{COLUMNS.map(([k, name]) => <th key={k}>{name} (RM)</th>)}</tr></thead>
+                <thead><tr><th>Month</th>{COLUMNS.map(([k, name]) => <th key={k}>{name} (RM){k === "socso" && <small>({SOCSO_NOTE})</small>}</th>)}</tr></thead>
                 <tbody>{months.map((m, i) => (
                   <tr key={m}>
                     <th scope="row">{MONTHS[m - 1]}<input type="hidden" name="earlierMonth" value={m} />
                       {i === 0 && months.length > 1 && <button type="button" className="plain" onClick={() => setLines({ ...lines, ...Object.fromEntries(months.map((x) => [x, line(m)])) })}>Copy to all months</button>}</th>
                     {COLUMNS.map(([k, name]) => (
-                      <td key={k} data-label={name}><input name={`earlier_${k}`} aria-label={`${MONTHS[m - 1]} ${name}`} inputMode="decimal" value={line(m)[k]} required={k === "gross"}
+                      <td key={k} data-label={k === "socso" ? SOCSO_NOTE : name}><input name={`earlier_${k}`} aria-label={`${MONTHS[m - 1]} ${name}`} inputMode="decimal" value={line(m)[k]} required={k === "gross"}
                         onChange={(x) => setLines({ ...lines, [m]: { ...line(m), [k]: x.target.value } })} /></td>
                     ))}
                   </tr>
                 ))}</tbody>
-                <tfoot><tr><th scope="row">Total</th>{COLUMNS.map(([k, name]) => <td key={k} data-label={name}>{rm(months.reduce((t, m) => t + sen(line(m)[k]), 0))}</td>)}</tr></tfoot>
+                <tfoot><tr><th scope="row">Total</th>{COLUMNS.map(([k, name]) => <td key={k} data-label={k === "socso" ? SOCSO_NOTE : name}>{rm(months.reduce((t, m) => t + sen(line(m)[k]), 0))}</td>)}</tr></tfoot>
               </table>
-              <p className="soft">Gross pay is without BIK. Leave BIK, EPF or PCB blank if none. SOCSO is the employee&apos;s SOCSO, SKBBK and EIS added together. It is for Borang E only and does not change PCB.</p>
+              <p className="soft">Gross pay is without BIK. Leave BIK, EPF or PCB blank if none. For SOCSO, add together the employee&apos;s SOCSO, EIS and SKBBK (LINDUNG 24 Jam). It is for Borang E only and does not change PCB.</p>
             </>
           )}
         </div>

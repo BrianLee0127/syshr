@@ -6,7 +6,7 @@ import { BackToTop } from "../../../top";
 import { Person, Pill } from "../../parts";
 import { formEYears, loadFormE } from "@/lib/data";
 import { dayName, monthName, rm } from "@/lib/format";
-import { JOB_STATUS, LAYOUT_YEAR, filingDates, filingState, ready } from "@/lib/payroll/form-e";
+import { JOB_STATUS, LAYOUT_YEAR, SOCSO_NOTE, filingDates, filingState, ready } from "@/lib/payroll/form-e";
 
 const AMOUNTS = [["gross", "Gross"], ["bik", "BIK"], ["epf", "EPF"], ["pcb", "PCB"], ["socso", "SOCSO"]] as const;
 
@@ -65,15 +65,15 @@ export default async function FormEPage({ params }: { params: Promise<{ year: st
 
       <div className="card">
         <h2>Amounts for the year (RM)</h2>
-        <table className="stack">
-          <thead><tr><th>Employee</th>{AMOUNTS.map(([k, name]) => <th key={k} className="num">{name}</th>)}</tr></thead>
+        <table className="stack amounts">
+          <thead><tr><th>Employee</th>{AMOUNTS.map(([k, name]) => <th key={k} className="num">{name}{k === "socso" && <small>({SOCSO_NOTE})</small>}</th>)}</tr></thead>
           <tbody>{form.rows.map((r) => (
             <tr key={r.id}><td><Person name={r.name}><Link href={`/employees/${r.id}`}>{r.name}</Link></Person></td>
-              {AMOUNTS.map(([k, name]) => <td key={k} className="num" data-label={name}>{rm(r[k])}</td>)}</tr>
+              {AMOUNTS.map(([k, name]) => <td key={k} className="num" data-label={k === "socso" ? SOCSO_NOTE : name}>{rm(r[k])}</td>)}</tr>
           ))}</tbody>
-          <tfoot><tr><td>Total</td>{AMOUNTS.map(([k, name]) => <td key={k} className="num" data-label={name}>{rm(form.rows.reduce((t, r) => t + r[k], 0))}</td>)}</tr></tfoot>
+          <tfoot><tr><td>Total</td>{AMOUNTS.map(([k, name]) => <td key={k} className="num" data-label={k === "socso" ? SOCSO_NOTE : name}>{rm(form.rows.reduce((t, r) => t + r[k], 0))}</td>)}</tr></tfoot>
         </table>
-        <p className="soft foot">Gross includes benefits in kind (BIK), as LHDN asks. EPF, PCB and SOCSO are the employee&apos;s share. SOCSO includes SKBBK and EIS. Claims and advances are not counted.</p>
+        <p className="soft foot">Gross includes benefits in kind (BIK), as LHDN asks. EPF, PCB and SOCSO are the employee&apos;s share. Claims and advances are not counted.</p>
       </div>
 
       <div className="card">
