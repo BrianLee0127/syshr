@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { PrintButton } from "../../../form";
+import { BackToTop } from "../../../top";
 import { loadRun } from "@/lib/data";
 import { monthName, registration, rm } from "@/lib/format";
 import { statutory, summaryGroups } from "@/lib/payroll/summary";
@@ -35,13 +36,14 @@ export default async function Summary({ params }: Props) {
       </div>
       <p className="swipe noprint">Swipe sideways to see the whole report.</p>
       <div className="sheets">
-        <section className="slip summary">
+        <section className={columns.length > 16 ? "slip summary many" : "slip summary"}>
           <header className="between">
             <div><h1>{company.name}</h1>{registration(company) && <div>Registration no. {registration(company)}</div>}</div>
-            <div className="num"><h1>PAYROLL SUMMARY{run.status === "draft" && " (DRAFT)"}</h1><div>{monthName(run.month)}</div></div>
+            <div className="num"><h1>PAYROLL SUMMARY{run.status === "draft" && " (DRAFT)"}</h1><div>{monthName(run.month)}</div><div>All amounts in RM</div></div>
           </header>
           <table>
             <thead>
+              <tr className="edge"><td colSpan={columns.length + 2}></td></tr>
               <tr><th rowSpan={2}>No.</th><th rowSpan={2}>Employee</th>{groups.map((g, i) => <th key={i} className="group first" colSpan={g.columns.length}>{g.title}</th>)}</tr>
               <tr>{columns.map((c, i) => <th key={i} className={look(c)}>{c.label}</th>)}</tr>
             </thead>
@@ -50,6 +52,7 @@ export default async function Summary({ params }: Props) {
             ))}
               <tr className="sum"><th colSpan={2}>Total ({slips.length})</th>{columns.map((c, i) => <th key={i} className={look(c)}>{rm(results.reduce((t, r) => t + c.of(r), 0))}</th>)}</tr>
             </tbody>
+            <tfoot><tr className="edge"><td colSpan={columns.length + 2}></td></tr></tfoot>
           </table>
           <div className="closing">
             <table>
@@ -60,9 +63,9 @@ export default async function Summary({ params }: Props) {
             </table>
             <div className="sign"><div>Prepared by</div><div>Checked by</div></div>
           </div>
-          <p>All amounts are in RM.</p>
         </section>
       </div>
+      <BackToTop />
     </>
   );
 }
