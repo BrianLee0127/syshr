@@ -8,6 +8,8 @@ export const monthName = (d: string) =>
 export const dayName = (d: string) =>
   new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** New number first, with the old one in brackets, the way SSM writes them. */
+export const registration = ({ registration_no: now, old_registration_no: old }: { registration_no: string; old_registration_no?: string }) => (now && old ? `${now} (${old})` : now || old);
 export const maskIc = (ic: string) => `••••••-••-${ic.slice(-4)}`;
 export const fullIc = (ic: string) => `${ic.slice(0, 6)}-${ic.slice(6, 8)}-${ic.slice(8)}`;
 

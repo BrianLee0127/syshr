@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { EMPTY_INPUT, bikOn, calculate, daysEmployed, earlierPay, overtimePay, workingDays, type Employee } from "@/lib/payroll/engine";
 import { NO_YTD, pcb, pcbWork } from "@/lib/payroll/pcb";
+import { summaryGroups } from "@/lib/payroll/summary";
 import { PCB_YEARS, eis, epf, skbbk, socso } from "@/lib/payroll/tables";
 
 const emp: Employee = {
@@ -117,6 +118,17 @@ describe("PCB", () => {
     expect(run({ month: "2026-12-01", basic: 600000, ytd: all, benefitInKind: 22085 }).pcb).toBe(23175);
     expect(earlierPay(months, "2026-12-01", [11]).pcb).toBe(231800); // November was run here
     expect(earlierPay(months, "2026-03-01", []).epf).toBe(132000); // only January and February
+  });
+  test("printed summary adds up for every employee", () => {
+    const all = [run({ basic: 200000 }), run({ basic: 600000, input: { ...EMPTY_INPUT, otMinutes: 90, reimbursement: 5000, deduction: 3000, deductionLabel: "Loan", advance: 20000, advanceDate: "2027-01-10" } })];
+    const [pay, deduction, net, employer, cost] = summaryGroups(all).map((g) => g.columns);
+    for (const r of all) {
+      for (const g of [pay, deduction, employer]) expect(g.filter((c) => !c.total).reduce((t, c) => t + c.of(r), 0)).toBe(g.at(-1)!.of(r));
+      expect(pay.at(-1)!.of(r) - deduction.at(-1)!.of(r)).toBe(net[0].of(r));
+      expect(pay.at(-1)!.of(r) + employer.at(-1)!.of(r)).toBe(cost[0].of(r));
+    }
+    expect(deduction.find((c) => c.label === "Other")!.of(all[1])).toBe(3000);
+    expect(summaryGroups([all[0]]).flatMap((g) => g.columns.map((c) => c.label))).not.toContain("Advance");
   });
   test("nil at RM2,600", () => expect(pcb({ ...base, normal: 260000, normalEpf: 22000 })).toBe(0));
   test("RM10 threshold", () => {

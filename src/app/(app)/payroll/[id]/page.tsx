@@ -7,6 +7,7 @@ import { Icon } from "../../../icons";
 import { loadRun } from "@/lib/data";
 import { monthName, cash, dayName } from "@/lib/format";
 import type { PayResult } from "@/lib/payroll/engine";
+import { statutory } from "@/lib/payroll/summary";
 import { Advance } from "./advance";
 import { Pay } from "./pay";
 
@@ -17,18 +18,15 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const { run, slips, notes } = data;
   const draft = run.status === "draft";
   const sum = (f: (r: PayResult) => number) => slips.reduce((t, s) => t + f(s.result), 0);
-  // Item, employee's part, company's part
-  const pay: [string, number, number][] = [
-    ["EPF", sum((r) => r.epfEmployee), sum((r) => r.epfEmployer)], ["SOCSO", sum((r) => r.socsoEmployee), sum((r) => r.socsoEmployer)],
-    ["SKBBK", sum((r) => r.skbbk), 0], ["EIS", sum((r) => r.eisEmployee), sum((r) => r.eisEmployer)], ["PCB", sum((r) => r.pcb), 0],
-  ];
-  const statutory = pay.reduce((t, [, a, b]) => t + a + b, 0);
+  const pay = statutory(slips.map((s) => s.result));
+  const due = pay.reduce((t, [, a, b]) => t + a + b, 0);
   return (
     <>
       <Link className="back" href="/"><Icon name="back" />All months</Link>
       <div className="between">
         <h1>{monthName(run.month)} {draft ? <Pill tone="wait">Draft</Pill> : <Pill tone="good">Finalised</Pill>}</h1>
         <div className="actions">
+          <Link className="button plain" href={`/print/${id}/summary`}>Summary report (PDF)</Link>
           <a className="button plain" href={`/payroll/${id}/csv`}>Download summary (Excel CSV)</a>
           <Link className="button" href={`/print/${id}`}>{draft ? "Preview payslips" : "Payslips"}</Link>
         </div>
@@ -67,7 +65,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       <div className="stats">
         <Stat icon="people" label="Gross pay" value={cash(sum((r) => r.gross))} />
         <Stat icon="payroll" label="Net pay to staff" value={cash(sum((r) => r.net))} />
-        <Stat icon="bank" label="Statutory to pay" value={cash(statutory)} />
+        <Stat icon="bank" label="Statutory to pay" value={cash(due)} />
         <Stat icon="cost" label="Total company cost" value={cash(sum((r) => r.employerCost))} />
       </div>
       {notes.map((n) => <div key={n} className="notice">{n}</div>)}
@@ -84,7 +82,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         <table className="due">
           <thead><tr><th></th><th className="num">From employee</th><th className="num">From company</th><th className="num">Total to pay</th></tr></thead>
           <tbody>{pay.map(([l, a, b]) => <tr key={l}><td>{l}</td><td className="num">{cash(a)}</td><td className="num">{b ? cash(b) : "-"}</td><td className="num"><b>{cash(a + b)}</b></td></tr>)}</tbody>
-          <tfoot><tr><td>Total</td><td className="num">{cash(pay.reduce((t, x) => t + x[1], 0))}</td><td className="num">{cash(pay.reduce((t, x) => t + x[2], 0))}</td><td className="num">{cash(statutory)}</td></tr></tfoot>
+          <tfoot><tr><td>Total</td><td className="num">{cash(pay.reduce((t, x) => t + x[1], 0))}</td><td className="num">{cash(pay.reduce((t, x) => t + x[2], 0))}</td><td className="num">{cash(due)}</td></tr></tfoot>
         </table>
       </div>
       {draft ? (

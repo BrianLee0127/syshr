@@ -4,13 +4,11 @@ import { notFound } from "next/navigation";
 import { PrintButton } from "../../form";
 import { Picker } from "./picker";
 import { printUrl, type View } from "./url";
-import { loadRun, type Company, type Slip } from "@/lib/data";
-import { fullIc, monthName, rm } from "@/lib/format";
+import { loadRun, type Slip } from "@/lib/data";
+import { fullIc, monthName, registration, rm } from "@/lib/format";
 import type { Line } from "@/lib/payroll/engine";
 
 const text = (l: Line) => <>{l.label}{l.note && <small>{l.note}</small>}</>;
-/** New number first, with the old one in brackets, the way SSM writes them. */
-const registration = ({ registration_no: now, old_registration_no: old }: Company) => (now && old ? `${now} (${old})` : now || old);
 
 export default async function Print({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ employer?: string; only?: string; layout?: string }> }) {
   const data = await loadRun((await params).id);
@@ -19,7 +17,7 @@ export default async function Print({ params, searchParams }: { params: Promise<
   const query = await searchParams;
   const employer = query.employer !== "no";
   const only = slips.find((s) => s.id === query.only)?.id;
-  const vertical = query.layout === "vertical";
+  const vertical = query.layout !== "horizontal";
   const view: View = { only, employer, vertical };
   const tab = (label: string, change: Partial<View>) => {
     const to = printUrl(run.id, { ...view, ...change });
@@ -32,7 +30,7 @@ export default async function Print({ params, searchParams }: { params: Promise<
       <div className="toolbar noprint">
         <Link className="button plain" href={`/payroll/${run.id}`}>Back</Link>
         <Picker run={run.id} view={view} people={slips.map((s) => ({ id: s.id, name: s.who.full_name }))} />
-        <div className="tabs">{tab("Horizontal", { vertical: false })}{tab("Vertical", { vertical: true })}</div>
+        <div className="tabs">{tab("Vertical", { vertical: true })}{tab("Horizontal", { vertical: false })}</div>
         <div className="tabs">{tab("With employer part", { employer: true })}{tab("Without employer part", { employer: false })}</div>
         <PrintButton />
       </div>
