@@ -290,3 +290,25 @@ describe("payslip", () => {
     expect(run({ input: { ...EMPTY_INPUT, deduction: 300000 } }).errors).toHaveLength(1);
   });
 });
+
+describe("PCB keyed in by hand", () => {
+  const own = (pcb: number | null, o = {}) => run({ basic: 600000, input: { ...EMPTY_INPUT, pcb }, ...o });
+  const auto = own(null);
+  test("is used as it is, with a warning only when it differs", () => {
+    expect(auto.pcb).toBeGreaterThan(0);
+    const other = own(20000);
+    expect(other).toMatchObject({ pcb: 20000, net: auto.net + auto.pcb - 20000, errors: [] });
+    expect(other.warnings.join()).toContain("You keyed in PCB RM 200.00, but the system works out RM");
+    expect(other.steps!.pcb).toBe("Keyed in by you");
+    expect(own(auto.pcb).warnings).toEqual([]);
+    expect(own(0)).toMatchObject({ pcb: 0, errors: [] });
+    expect(own(0).warnings.join()).toContain("RM 0.00");
+  });
+  test("is needed when the year has no PCB rates", () => {
+    const later = { month: "2031-01-01" };
+    expect(own(null, later).errors.join()).toContain("Key in the PCB amount");
+    expect(own(20000, later)).toMatchObject({ pcb: 20000, errors: [] });
+    expect(own(20000, later).warnings.join()).not.toContain("PCB");
+    expect(own(0, later).errors).toEqual([]);
+  });
+});

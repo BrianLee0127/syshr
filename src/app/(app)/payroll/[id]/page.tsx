@@ -9,7 +9,8 @@ import { monthName, cash, dayName } from "@/lib/format";
 import type { PayResult } from "@/lib/payroll/engine";
 import { statutory } from "@/lib/payroll/summary";
 import { BackToTop } from "../../../top";
-import { Advance } from "./advance";
+import { PCB_YEARS } from "@/lib/payroll/tables";
+import { Extras } from "./extras";
 import { Pay } from "./pay";
 
 export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
@@ -36,7 +37,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         <h2>Days, overtime and advance</h2>
         {draft ? (
           <>
-            <p className="soft">Key in the days worked. Add extra OT only if there is any: the month&apos;s total minutes beyond the usual daily OT. 1 hour = 60. Tick Advance if part of the pay was already given; it is taken off the net pay.</p>
+            <p className="soft">Key in the days worked. Add extra OT only if there is any: the month&apos;s total minutes beyond the usual daily OT. 1 hour = 60. Tick Advance if part of the pay was already given; it is taken off the net pay. Tick Key in PCB only to use your own PCB amount.</p>
             {slips.length > 0 && (
               <Form action={saveOvertime.bind(null, id)} submit="Save and calculate">
                 <div className="entry">
@@ -51,7 +52,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                           <label>Working days in the month<input name={`basicOutOf-${slip}`} inputMode="decimal" defaultValue={result.resigned.outOf} required /></label>
                         </div>
                       )}
-                      <Advance slip={slip} amount={input.advance ? (input.advance / 100).toFixed(2) : ""} date={input.advanceDate} />
+                      <Extras slip={slip} advance={input.advance ? (input.advance / 100).toFixed(2) : ""} date={input.advanceDate} pcb={input.pcb === null ? "" : (input.pcb / 100).toFixed(2)} rates={!!PCB_YEARS[Number(run.month.slice(0, 4))]} />
                     </div>
                   ))}
                 </div>

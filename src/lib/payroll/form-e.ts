@@ -85,6 +85,7 @@ export function formE(year: number, employees: EmployeeRow[], runs: YearRun[]): 
     else if (tin.length !== 11) notes.push(`The income tax number has ${tin.length} digits. LHDN's numbers have 11.`);
     const category = e.marital_status === "single" ? 1 : e.marital_status === "married" && !e.spouse_working ? 2 : 3;
     const units = category === 1 ? 0 : e.children; // same as PCB
+    if (units && !PCB_YEARS[year]) problems.push(`The child relief for ${year} is not in the system yet.`);
     const left = during(e.resign_date);
     return {
       id: e.id, name: e.full_name, tin, ic: e.ic_no, category, status: e.job_status,

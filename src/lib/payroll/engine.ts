@@ -1,4 +1,4 @@
-import { dayName } from "../format";
+import { cash, dayName } from "../format";
 import { explain, type Steps } from "./explain";
 import { NO_YTD, pcbWork, type PcbWork, type Ytd } from "./pcb";
 import { PCB_YEARS, eis, epf, minimumWage, skbbk, socso } from "./tables";
@@ -31,9 +31,11 @@ export type PayInput = {
   /** Pay already given to the employee, taken off this month's net pay. */
   advance: number;
   advanceDate: string; // YYYY-MM-DD, empty when there is no advance
+  /** PCB keyed in by hand for this month. null: worked out here */
+  pcb: number | null;
 };
 export const EMPTY_INPUT: PayInput = {
-  otDays: null, basicDays: null, basicOutOf: null, otMinutes: 0, reimbursement: 0, deductionLabel: "", deduction: 0, advance: 0, advanceDate: "",
+  otDays: null, basicDays: null, basicOutOf: null, otMinutes: 0, reimbursement: 0, deductionLabel: "", deduction: 0, advance: 0, advanceDate: "", pcb: null,
 };
 
 // How each kind of pay is treated.
@@ -217,7 +219,9 @@ export function calculate(args: {
   const sk = e.skbbk ? skbbk(socsoWages, month) : 0;
 
   let tax: PcbWork | null = null;
-  if (!PCB_YEARS[year]) errors.push(`No PCB table is loaded for ${year}.`);
+  if (!PCB_YEARS[year]) {
+    if (input.pcb === null) errors.push("Key in the PCB amount, or 0 if there is no tax.");
+  }
   else
     tax = pcbWork({
       year,
@@ -229,8 +233,10 @@ export function calculate(args: {
       normalEpf: epfAll.employee,
     });
 
-  const pcb = tax?.amount ?? 0;
-  if (pcb > 0) warnings.push("PCB is due. Confirm the amount with LHDN's PCB calculator before paying.");
+  const pcb = input.pcb ?? tax?.amount ?? 0;
+  if (input.pcb !== null) {
+    if (tax && tax.amount !== pcb) warnings.push(`You keyed in PCB ${cash(pcb)}, but the system works out ${cash(tax.amount)}. Please check.`);
+  } else if (pcb > 0) warnings.push("PCB is due. Confirm the amount with LHDN's PCB calculator before paying.");
 
   const deductions: Line[] = [
     { label: "EPF (KWSP)", amount: epfAll.employee },
@@ -277,5 +283,5 @@ export function calculate(args: {
     warnings,
     errors,
   };
-  return { ...result, steps: explain({ result, employee: e, month, tax, bik }) };
+  return { ...result, steps: explain({ result, employee: e, month, tax, bik, ownPcb: input.pcb !== null }) };
 }

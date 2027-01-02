@@ -215,13 +215,16 @@ export async function saveOvertime(runId: string, _: State, f: FormData) {
         const advance = ticked ? money(f, `advanceAmount-${p.id}`, `${full_name}: Advance amount`) : 0;
         if (ticked && !advance) throw new FormError(`${full_name}: Key in the advance amount, or untick Advance.`);
         const advanceDate = ticked ? date(f, `advanceDate-${p.id}`, `${full_name}: Advance date`) : "";
+        const ownPcb = text(f, `pcbAmount-${p.id}`);
+        if (f.has(`pcbOwn-${p.id}`) && !ownPcb) throw new FormError(`${full_name}: Key in the PCB amount, or 0 if there is no tax.`);
+        const pcb = ownPcb ? money(f, `pcbAmount-${p.id}`, `${full_name}: PCB`) : null;
         const otDays = days(f, `days-${p.id}`, `${full_name}: `);
         const resigned = f.has(`basicOutOf-${p.id}`); // on the form only when the employee resigns this month
         const basicDays = resigned ? otDays : input.basicDays ?? null;
         const basicOutOf = resigned ? days(f, `basicOutOf-${p.id}`, `${full_name}: Working days in the month. `) : input.basicOutOf ?? null;
         if (basicOutOf === 0) throw new FormError(`${full_name}: Working days in the month cannot be 0.`);
         if (resigned && otDays > basicOutOf!) throw new FormError(`${full_name}: Days worked cannot be more than the ${basicOutOf} working days in the month.`);
-        return { ...p, input: { ...input, advance, advanceDate, basicDays, basicOutOf, otDays, otMinutes: Number(minutes) } };
+        return { ...p, input: { ...input, advance, advanceDate, pcb, basicDays, basicOutOf, otDays, otMinutes: Number(minutes) } };
       });
     if (rows.length) check((await s.from("payslips").upsert(rows)).error);
     return { ok: "Saved. The pay below is updated." };
@@ -230,7 +233,9 @@ export async function saveOvertime(runId: string, _: State, f: FormData) {
 export async function createRun(_: State, f: FormData) {
   return attempt(async () => {
     const m = month(f, "month", "Month");
-    if (!PCB_YEARS[Number(m.slice(0, 4))]) throw new FormError(`Tax tables are only loaded for ${Object.keys(PCB_YEARS).join(", ")}.`);
+    // A newer year can start before its PCB rates are here: PCB is keyed in by hand until then
+    const year = Number(m.slice(0, 4)), first = Math.min(...Object.keys(PCB_YEARS).map(Number)), latest = Math.max(...Object.keys(PCB_YEARS).map(Number), new Date().getFullYear() + 1);
+    if (year < first || year > latest) throw new FormError(`Choose a month from ${first} to ${latest}.`);
     const { data, error } = await (await db()).from("payroll_runs").insert({ month: m, ot_days: days(f, "otDays") }).select("id").single();
     check(error);
     await syncEmployees(data!.id, m);
