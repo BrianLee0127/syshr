@@ -86,8 +86,7 @@ export async function loadRun(id: string): Promise<{ run: Run; slips: Slip[]; no
       ytd,
       benefitInKind: bik.amount,
     });
-    const blank = [!e.epf_no && "EPF", !e.tax_no && "tax"].filter(Boolean);
-    if (blank.length) result.warnings.push(`Missing ${blank.join(", ")} number.`);
+    if (!e.epf_no) result.warnings.push("Missing EPF number.");
     if (bik.expired) result.warnings.push(`The benefit in kind is from an earlier year, so it is not counted. Add a line for ${year} on the employee page.`);
     if (!worksIn(run.month, e)) result.errors.push("Not employed in this month. Use \"Update employee list\" to remove.");
     const { full_name, ic_no, epf_no, tax_no, bank_name, bank_account } = e;
