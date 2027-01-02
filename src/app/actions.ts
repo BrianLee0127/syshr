@@ -130,7 +130,7 @@ export async function saveEmployee(id: string | null, _: State, f: FormData) {
     if (!amount) throw new FormError("Basic salary is required.");
     const { data, error } = await s.from("employees").insert(row).select("id").single();
     check(error);
-    const pay = await s.from("salary_history").insert({ employee_id: data!.id, effective_from: join.slice(0, 8) + "01", amount });
+    const pay = await s.from("salary_history").insert({ employee_id: data!.id, effective_from: join, amount });
     if (pay.error) {
       await s.from("employees").delete().eq("id", data!.id); // do not leave an employee without a salary
       check(pay.error);
@@ -148,7 +148,7 @@ export async function saveSalary(id: string, _: State, f: FormData) {
   return attempt(async () => {
     const amount = money(f, "amount", "Basic salary");
     if (!amount) throw new FormError("Basic salary is required.");
-    const row = { employee_id: id, effective_from: month(f, "from", "Starting month"), amount };
+    const row = { employee_id: id, effective_from: date(f, "from", "Effective date"), amount };
     check((await (await db()).from("salary_history").upsert(row, { onConflict: "employee_id,effective_from" })).error);
     return { ok: "Saved." };
   });
